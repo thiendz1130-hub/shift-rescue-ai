@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -35,7 +35,8 @@ const EMPTY_KPI_DEFAULTS: ImpactTelemetryResult["kpis"] = {
 };
 
 export function ImpactDashboardWorkspace() {
-  const { dataSource, setDataSource } = useDataSource();
+  const { dataSource, isHydrated, setDataSource } = useDataSource();
+  const requestSeqRef = useRef(0);
 
   const [telemetry, setTelemetry] = useState<ImpactTelemetryResult | null>(
     null
@@ -55,6 +56,7 @@ export function ImpactDashboardWorkspace() {
 
   const fetchTelemetry = useCallback(
     async (targetSource = dataSource) => {
+      const reqId = ++requestSeqRef.current;
       setLoading(true);
       setApiError(null);
       try {
@@ -62,6 +64,7 @@ export function ImpactDashboardWorkspace() {
           cache: "no-store",
         });
         const json = await res.json();
+        if (reqId !== requestSeqRef.current) return;
         if (!res.ok || !json.ok) {
           setApiError({
             code: json.code,
@@ -73,6 +76,7 @@ export function ImpactDashboardWorkspace() {
         }
         setTelemetry(json);
       } catch (err) {
+        if (reqId !== requestSeqRef.current) return;
         setApiError({
           code: "NETWORK_ERROR",
           message:
@@ -81,15 +85,18 @@ export function ImpactDashboardWorkspace() {
               : "Network error while loading impact telemetry.",
         });
       } finally {
-        setLoading(false);
+        if (reqId === requestSeqRef.current) {
+          setLoading(false);
+        }
       }
     },
     [dataSource]
   );
 
   useEffect(() => {
+    if (!isHydrated) return;
     void fetchTelemetry(dataSource);
-  }, [dataSource, fetchTelemetry]);
+  }, [isHydrated, dataSource, fetchTelemetry]);
 
   const handleLoadSampleScenario = async () => {
     setSeeding(true);

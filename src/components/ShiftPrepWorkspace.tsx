@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -90,13 +90,14 @@ function getLocalTodayIso(): string {
 function getDayOfWeekFromIso(isoDate: string): number {
   const [y, m, d] = isoDate.split("-").map(Number);
   if (!y || !m || !d) {
-    return new Date().getDay();
+    return 1;
   }
   return new Date(y, m - 1, d).getDay();
 }
 
 export function ShiftPrepWorkspace() {
-  const { dataSource } = useDataSource();
+  const { dataSource, isHydrated } = useDataSource();
+  const requestSeqRef = useRef(0);
 
   // Remote Data State
   const [menuItems, setMenuItems] = useState<MenuItemDto[]>([]);
@@ -104,9 +105,9 @@ export function ShiftPrepWorkspace() {
   const [forecasts, setForecasts] = useState<ItemForecastSummary[]>([]);
   const [totalSavingsUsd, setTotalSavingsUsd] = useState<number>(0);
 
-  const [targetDayOfWeek, setTargetDayOfWeek] = useState<number>(
-    () => (new Date().getDay() + 1) % 7
-  );
+  // Initialize deterministic SSR defaults; hydrate local timezone dates in useEffect
+  const [targetDayOfWeek, setTargetDayOfWeek] = useState<number>(1);
+  const [datesInitialized, setDatesInitialized] = useState<boolean>(false);
 
   // Loading & Error States
   const [loading, setLoading] = useState<boolean>(true);
@@ -129,14 +130,21 @@ export function ShiftPrepWorkspace() {
 
   // Log Shift Form State
   const [selectedMenuItemId, setSelectedMenuItemId] = useState("");
-  const [shiftDate, setShiftDate] = useState<string>(() => getLocalTodayIso());
+  const [shiftDate, setShiftDate] = useState<string>("");
   const [shiftType, setShiftType] = useState<ShiftType>("lunch");
   const [preppedQty, setPreppedQty] = useState("40");
   const [soldQty, setSoldQty] = useState("32");
   const [shiftNotes, setShiftNotes] = useState("");
   const [submittingShift, setSubmittingShift] = useState(false);
 
+  useEffect(() => {
+    setTargetDayOfWeek((new Date().getDay() + 1) % 7);
+    setShiftDate(getLocalTodayIso());
+    setDatesInitialized(true);
+  }, []);
+
   const fetchAllData = useCallback(async () => {
+    const reqId = ++requestSeqRef.current;
     setLoading(true);
     setApiError(null);
 
@@ -154,7 +162,15 @@ export function ShiftPrepWorkspace() {
         ),
       ]);
 
+      if (reqId !== requestSeqRef.current) {
+        return;
+      }
+
       const itemsJson = await itemsRes.json();
+      if (reqId !== requestSeqRef.current) {
+        return;
+      }
+
       if (!itemsRes.ok || !itemsJson.ok) {
         setApiError({
           code: itemsJson.code,
@@ -167,8 +183,14 @@ export function ShiftPrepWorkspace() {
         return;
       }
 
-      const logsJson = await logsRes.json();
-      const forecastJson = await forecastRes.json();
+      const [logsJson, forecastJson] = await Promise.all([
+        logsRes.json(),
+        forecastRes.json(),
+      ]);
+
+      if (reqId !== requestSeqRef.current) {
+        return;
+      }
 
       const loadedItems: MenuItemDto[] = itemsJson.items ?? [];
       setMenuItems(loadedItems);
@@ -187,6 +209,9 @@ export function ShiftPrepWorkspace() {
         return loadedItems[0]?.id ?? "";
       });
     } catch (err) {
+      if (reqId !== requestSeqRef.current) {
+        return;
+      }
       setApiError({
         code: "NETWORK_ERROR",
         message:
@@ -195,13 +220,18 @@ export function ShiftPrepWorkspace() {
             : "Network error while contacting API routes.",
       });
     } finally {
-      setLoading(false);
+      if (reqId === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [dataSource, targetDayOfWeek]);
 
   useEffect(() => {
+    if (!isHydrated || !datesInitialized) {
+      return;
+    }
     void fetchAllData();
-  }, [fetchAllData]);
+  }, [isHydrated, datesInitialized, fetchAllData]);
 
   const selectedItem = useMemo(
     () => menuItems.find((i) => i.id === selectedMenuItemId) ?? null,
@@ -694,12 +724,10 @@ export function ShiftPrepWorkspace() {
                   htmlFor="shift-date-input"
                   className="block text-xs font-bold text-slate-700"
                 >
-                  Shift Date (
-                  {
-                    DAY_OPTIONS[getDayOfWeekFromIso(shiftDate)]?.label ??
-                      "Day"
-                  }
-                  )
+                  Shift Date
+                  {shiftDate
+                    ? ` (${DAY_OPTIONS[getDayOfWeekFromIso(shiftDate)]?.label ?? "Day"})`
+                    : ""}
                 </label>
                 <input
                   id="shift-date-input"

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import {
@@ -45,12 +45,14 @@ export function RescueQRCard({
   highlighted?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
+  const [origin, setOrigin] = useState("");
+
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
 
   const relativePath = `/rescue/${bundle.bundleCode}`;
-  const shareUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}${relativePath}`
-      : relativePath;
+  const shareUrl = origin ? `${origin}${relativePath}` : relativePath;
 
   const handleCopy = async () => {
     try {

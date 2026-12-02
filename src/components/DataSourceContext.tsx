@@ -5,6 +5,7 @@ import type { DataSource } from "@/db/schema";
 
 interface DataSourceContextValue {
   dataSource: DataSource;
+  isHydrated: boolean;
   setDataSource: (mode: DataSource) => void;
   toggleDataSource: () => void;
 }
@@ -21,6 +22,7 @@ export function DataSourceProvider({
   children: React.ReactNode;
 }) {
   const [dataSource, setDataSourceState] = useState<DataSource>("pilot_test");
+  const [isHydrated, setIsHydrated] = useState<boolean>(false);
 
   useEffect(() => {
     try {
@@ -30,6 +32,8 @@ export function DataSourceProvider({
       }
     } catch {
       // Ignore storage errors in restricted browser contexts
+    } finally {
+      setIsHydrated(true);
     }
   }, []);
 
@@ -48,7 +52,7 @@ export function DataSourceProvider({
 
   return (
     <DataSourceContext.Provider
-      value={{ dataSource, setDataSource, toggleDataSource }}
+      value={{ dataSource, isHydrated, setDataSource, toggleDataSource }}
     >
       {children}
     </DataSourceContext.Provider>

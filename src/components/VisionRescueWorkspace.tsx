@@ -37,8 +37,9 @@ import {
 } from "@/lib/vision/classifier";
 
 export function VisionRescueWorkspace() {
-  const { dataSource } = useDataSource();
+  const { dataSource, isHydrated } = useDataSource();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const requestSeqRef = useRef(0);
 
   // Image & Client-Side Vision AI State
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -86,6 +87,7 @@ export function VisionRescueWorkspace() {
   } | null>(null);
 
   const fetchBundles = useCallback(async () => {
+    const reqId = ++requestSeqRef.current;
     setLoadingBundles(true);
     setApiError(null);
     try {
@@ -93,6 +95,7 @@ export function VisionRescueWorkspace() {
         cache: "no-store",
       });
       const json = await res.json();
+      if (reqId !== requestSeqRef.current) return;
       if (!res.ok || !json.ok) {
         setApiError({
           code: json.code,
@@ -104,6 +107,7 @@ export function VisionRescueWorkspace() {
       }
       setBundles(json.bundles ?? []);
     } catch (err) {
+      if (reqId !== requestSeqRef.current) return;
       setApiError({
         code: "NETWORK_ERROR",
         message:
@@ -112,13 +116,16 @@ export function VisionRescueWorkspace() {
             : "Network error while fetching rescue bundles.",
       });
     } finally {
-      setLoadingBundles(false);
+      if (reqId === requestSeqRef.current) {
+        setLoadingBundles(false);
+      }
     }
   }, [dataSource]);
 
   useEffect(() => {
+    if (!isHydrated) return;
     void fetchBundles();
-  }, [fetchBundles]);
+  }, [isHydrated, fetchBundles]);
 
   const handleCategoryChange = (nextCategory: string) => {
     setConfirmedCategory(nextCategory);

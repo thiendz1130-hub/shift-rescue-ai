@@ -162,14 +162,21 @@ export function ImpactDashboardWorkspace() {
   const isPilot = dataSource === "pilot_test";
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
+    <div className="space-y-6">
+      {/* Page Title */}
       <section className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
-            Waste &amp; Impact Telemetry Dashboard
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-stone-900">
+              Waste &amp; Impact Telemetry
+            </h1>
+            {!isPilot && (
+              <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+                Demo Mode
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-xs text-stone-500">
             Verifiable food weight diverted, CO₂ emissions prevented (2.5 kg
             CO₂/kg food), and cash recovered — strictly segregated by data
             source.
@@ -180,76 +187,144 @@ export function ImpactDashboardWorkspace() {
           type="button"
           onClick={() => void fetchTelemetry(dataSource)}
           disabled={loading}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800 shadow-sm hover:bg-slate-100 disabled:opacity-60 cursor-pointer"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3.5 text-xs font-medium text-stone-700 shadow-xs transition hover:bg-stone-50 disabled:opacity-50 cursor-pointer"
         >
           <RefreshCw
-            className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
+            className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
             aria-hidden="true"
           />
           Refresh
         </button>
       </section>
 
-      {/* Judge 1-Click Demo Controls */}
+      {/* Top 4 KPI Cards FIRST (Unmistakable Primary Focus) */}
       <section
-        aria-labelledby="judge-demo-controls-heading"
-        className="rounded-2xl border-2 border-amber-300 bg-amber-50/80 p-5 shadow-sm"
+        aria-label="Impact Summary KPIs"
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
       >
-        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-          <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400 bg-amber-200/80 px-3 py-1 text-xs font-extrabold text-amber-950">
-              <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
-              Sample Demo Data — Isolated from Real Pilot Measurements
+        <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-stone-500">
+              Food Diverted
             </span>
-            <h2
-              id="judge-demo-controls-heading"
-              className="text-base font-extrabold text-slate-900"
-            >
-              1-Click Competition Judge Scenario Controls
-            </h2>
-            <p className="text-xs leading-relaxed text-slate-700">
-              Seed a realistic 7-shift street food &amp; bakery scenario into{" "}
-              <code className="rounded bg-amber-200/70 px-1 py-0.5 font-mono font-bold">
-                sample_demo
-              </code>{" "}
-              to inspect EWMA over-prep reduction and QR rescue charts without
-              polluting{" "}
-              <code className="rounded bg-emerald-100 px-1 py-0.5 font-mono font-bold text-emerald-900">
-                pilot_test
-              </code>{" "}
-              field records.
-            </p>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-stone-100 text-stone-700">
+              <Scale className="h-4 w-4" aria-hidden="true" />
+            </div>
           </div>
+          <p className="mt-3 text-3xl font-bold tracking-tight text-stone-900 tabular-nums">
+            {kpis.totalFoodDivertedKg}{" "}
+            <span className="text-base font-medium text-stone-500">kg</span>
+          </p>
+          <p className="mt-1 text-xs text-stone-500 tabular-nums">
+            {kpis.claimedFoodDivertedKg} kg claimed for pickup
+          </p>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={handleLoadSampleScenario}
-              disabled={seeding || resetting}
-              className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-extrabold text-slate-950 shadow-sm transition hover:bg-amber-400 disabled:opacity-50 cursor-pointer"
-            >
-              {seeding ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <FlaskConical className="h-4 w-4" aria-hidden="true" />
-              )}
-              <span>Load Sample Scenario</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleClearSampleData}
-              disabled={seeding || resetting}
-              className="inline-flex min-h-[46px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-extrabold text-slate-800 shadow-sm transition hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
-            >
-              {resetting ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Trash2 className="h-4 w-4 text-rose-700" aria-hidden="true" />
-              )}
-              <span>Clear Sample Data</span>
-            </button>
+        <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-stone-500">
+              CO₂ Prevented
+            </span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+              <Leaf className="h-4 w-4" aria-hidden="true" />
+            </div>
           </div>
+          <p className="mt-3 text-3xl font-bold tracking-tight text-emerald-700 tabular-nums">
+            {kpis.co2PreventedKg}{" "}
+            <span className="text-base font-medium text-emerald-700/75">
+              kg
+            </span>
+          </p>
+          <p className="mt-1 text-xs text-stone-500">
+            2.5 kg CO₂e per 1 kg waste prevented
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-stone-500">
+              Dollars Recovered
+            </span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+              <DollarSign className="h-4 w-4" aria-hidden="true" />
+            </div>
+          </div>
+          <p className="mt-3 text-3xl font-bold tracking-tight text-stone-900 tabular-nums">
+            ${kpis.totalDollarsSavedAndRecoveredUsd.toFixed(2)}
+          </p>
+          <p className="mt-1 text-xs text-stone-500 tabular-nums">
+            ${kpis.revenueRecoveredUsd.toFixed(2)} bundles + $
+            {kpis.forecastSavingsPerShiftUsd.toFixed(2)}/shift prep
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-stone-500">
+              Bundles Claimed
+            </span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-stone-100 text-stone-700">
+              <PackageCheck className="h-4 w-4" aria-hidden="true" />
+            </div>
+          </div>
+          <p className="mt-3 text-3xl font-bold tracking-tight text-stone-900 tabular-nums">
+            {kpis.rescueBundlesClaimed}{" "}
+            <span className="text-lg font-medium text-stone-400">
+              / {kpis.rescueBundlesTotal}
+            </span>
+          </p>
+          <p className="mt-1 text-xs text-stone-500 tabular-nums">
+            Across {kpis.totalShiftsLogged} shifts ({dataSource})
+          </p>
+        </div>
+      </section>
+
+      {/* Compact Horizontal Judge Scenario Toolbar (Below KPIs) */}
+      <section
+        aria-label="Judge Scenario Controls"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white px-4 py-2.5 shadow-xs"
+      >
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+            <FlaskConical className="h-3 w-3" aria-hidden="true" />
+            Sample Demo Sandbox
+          </span>
+          <span className="text-xs text-stone-500">
+            Seed or clear 7-shift demo telemetry in{" "}
+            <code className="font-mono text-stone-700">sample_demo</code>{" "}
+            (isolated from{" "}
+            <code className="font-mono text-stone-700">pilot_test</code>).
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleLoadSampleScenario}
+            disabled={seeding || resetting}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
+          >
+            {seeding ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span>Load Sample</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleClearSampleData}
+            disabled={seeding || resetting}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 text-xs font-medium text-stone-700 transition hover:bg-stone-50 disabled:opacity-50 cursor-pointer"
+          >
+            {resetting ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Trash2 className="h-3.5 w-3.5 text-stone-500" aria-hidden="true" />
+            )}
+            <span>Clear</span>
+          </button>
         </div>
       </section>
 
@@ -257,16 +332,16 @@ export function ImpactDashboardWorkspace() {
       {feedbackBanner && (
         <div
           role="status"
-          className={`flex items-start gap-3 rounded-2xl border p-4 text-sm font-semibold ${
+          className={`flex items-start gap-2.5 rounded-xl border p-3.5 text-sm font-medium ${
             feedbackBanner.type === "success"
-              ? "border-emerald-300 bg-emerald-50 text-emerald-950"
-              : "border-rose-300 bg-rose-50 text-rose-950"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+              : "border-rose-200 bg-rose-50 text-rose-800"
           }`}
         >
           {feedbackBanner.type === "success" ? (
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
           ) : (
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" />
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
           )}
           <span>{feedbackBanner.text}</span>
         </div>
@@ -276,146 +351,70 @@ export function ImpactDashboardWorkspace() {
       {apiError && (
         <section
           role="alert"
-          className="rounded-2xl border-2 border-amber-400 bg-amber-50 p-5 text-amber-950 shadow-sm"
+          className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs"
         >
           <div className="flex items-start gap-3">
-            <DatabaseZap className="mt-0.5 h-6 w-6 shrink-0 text-amber-700" />
+            <DatabaseZap className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
             <div className="space-y-1">
-              <h2 className="text-base font-extrabold">
+              <h2 className="text-sm font-semibold text-stone-900">
                 {apiError.code === "DB_NOT_CONFIGURED"
                   ? "Neon PostgreSQL Connection Required"
                   : "Database Temporarily Unavailable"}
               </h2>
-              <p className="text-sm">{apiError.message}</p>
-              <p className="text-xs text-amber-900">
+              <p className="text-xs text-stone-500">{apiError.message}</p>
+              <p className="text-xs text-stone-500">
                 Configure your Neon Free Tier{" "}
-                <code className="rounded bg-amber-200/70 px-1 py-0.5 font-mono">
+                <code className="rounded border border-stone-200 bg-stone-50 px-1 py-0.5 font-mono text-stone-700">
                   DATABASE_URL
                 </code>{" "}
-                in <code className="rounded bg-amber-200/70 px-1 py-0.5 font-mono">.env</code>{" "}
-                and run{" "}
-                <code className="rounded bg-amber-200/70 px-1 py-0.5 font-mono">
-                  npm run db:push
+                in{" "}
+                <code className="rounded border border-stone-200 bg-stone-50 px-1 py-0.5 font-mono text-stone-700">
+                  .env
                 </code>{" "}
-                to enable live telemetry and 1-click sample seeding.
+                and run{" "}
+                <code className="rounded border border-stone-200 bg-stone-50 px-1 py-0.5 font-mono text-stone-700">
+                  npm run db:push
+                </code>
+                .
               </p>
             </div>
           </div>
         </section>
       )}
 
-      {/* Top 4 KPI Cards */}
-      <section
-        aria-label="Impact Summary KPIs"
-        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
-      >
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-              Food Diverted
-            </span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800">
-              <Scale className="h-5 w-5" aria-hidden="true" />
-            </div>
-          </div>
-          <p className="mt-3 text-3xl font-black text-slate-900">
-            {kpis.totalFoodDivertedKg} <span className="text-lg">kg</span>
-          </p>
-          <p className="mt-1 text-xs font-medium text-slate-500">
-            {kpis.claimedFoodDivertedKg} kg already claimed for pickup
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-              CO₂ Prevented
-            </span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-100 text-sky-800">
-              <Leaf className="h-5 w-5" aria-hidden="true" />
-            </div>
-          </div>
-          <p className="mt-3 text-3xl font-black text-emerald-800">
-            {kpis.co2PreventedKg} <span className="text-lg">kg</span>
-          </p>
-          <p className="mt-1 text-xs font-medium text-slate-500">
-            2.5 kg CO₂e per 1 kg organic waste prevented
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-              Dollars Recovered
-            </span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-100 text-indigo-800">
-              <DollarSign className="h-5 w-5" aria-hidden="true" />
-            </div>
-          </div>
-          <p className="mt-3 text-3xl font-black text-slate-900">
-            ${kpis.totalDollarsSavedAndRecoveredUsd.toFixed(2)}
-          </p>
-          <p className="mt-1 text-xs font-medium text-slate-500">
-            ${kpis.revenueRecoveredUsd.toFixed(2)} bundles + $
-            {kpis.forecastSavingsPerShiftUsd.toFixed(2)}/shift prep savings
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-              Bundles Claimed
-            </span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-900">
-              <PackageCheck className="h-5 w-5" aria-hidden="true" />
-            </div>
-          </div>
-          <p className="mt-3 text-3xl font-black text-slate-900">
-            {kpis.rescueBundlesClaimed}{" "}
-            <span className="text-lg font-bold text-slate-500">
-              / {kpis.rescueBundlesTotal}
-            </span>
-          </p>
-          <p className="mt-1 text-xs font-medium text-slate-500">
-            Across {kpis.totalShiftsLogged} logged shifts (
-            <span className="font-mono">{dataSource}</span>)
-          </p>
-        </div>
-      </section>
-
       {/* Honest Empty State vs Recharts Visualizations */}
       {loading ? (
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className="h-80 animate-pulse rounded-2xl border border-slate-200 bg-white" />
-          <div className="h-80 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+          <div className="h-80 animate-pulse rounded-xl border border-stone-200 bg-white" />
+          <div className="h-80 animate-pulse rounded-xl border border-stone-200 bg-white" />
         </div>
       ) : telemetry?.isEmpty ? (
-        <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center shadow-sm">
-          <h2 className="text-lg font-extrabold text-slate-900">
+        <section className="rounded-xl border border-dashed border-stone-200 bg-white p-8 text-center shadow-xs">
+          <h2 className="text-base font-semibold text-stone-900">
             {isPilot
               ? "Zero Real Pilot Records Logged Yet (pilot_test)"
               : "Sample Demo Mode is Currently Empty (sample_demo)"}
           </h2>
-          <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-slate-600">
+          <p className="mx-auto mt-1.5 max-w-xl text-xs leading-relaxed text-stone-500">
             {isPilot
               ? "Honest telemetry guarantee: real pilot metrics start at zero and never mix with judge sample data. Log your first completed shift or scan an unsold tray to populate field measurements."
-              : 'Click "Load Sample Scenario" above to seed the isolated 7-shift micro-vendor dataset for judge review.'}
+              : 'Click "Load Sample" above to seed the isolated 7-shift micro-vendor dataset for judge review.'}
           </p>
 
           {isPilot && (
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
               <Link
                 href="/"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-slate-800"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-700 px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-800"
               >
-                <ClipboardList className="h-4 w-4" aria-hidden="true" />
+                <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
                 Log a Shift
               </Link>
               <Link
                 href="/scan"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-emerald-800"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-4 text-xs font-medium text-stone-700 shadow-xs transition hover:bg-stone-50"
               >
-                <Camera className="h-4 w-4" aria-hidden="true" />
+                <Camera className="h-3.5 w-3.5" aria-hidden="true" />
                 Scan Surplus Tray
               </Link>
             </div>

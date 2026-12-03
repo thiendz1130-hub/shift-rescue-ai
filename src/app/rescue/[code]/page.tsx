@@ -42,9 +42,12 @@ export default function RescueBundleClaimPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/rescue-bundles/${encodeURIComponent(code)}`, {
-        cache: "no-store",
-      });
+      const res = await fetch(
+        `/api/rescue-bundles/${encodeURIComponent(code)}`,
+        {
+          cache: "no-store",
+        }
+      );
       const json = await res.json();
       if (!res.ok || !json.ok) {
         setError(json.error ?? "Unable to load rescue bundle.");
@@ -90,94 +93,88 @@ export default function RescueBundleClaimPage() {
     <div className="mx-auto max-w-lg space-y-4">
       <Link
         href="/scan"
-        className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-600 hover:text-slate-900"
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-500 hover:text-stone-900"
       >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
         Back to Vision Rescue Scanner
       </Link>
 
       {loading ? (
-        <div className="flex h-56 items-center justify-center rounded-2xl border border-slate-200 bg-white">
-          <Loader2 className="h-6 w-6 animate-spin text-emerald-700" />
+        <div className="flex h-52 items-center justify-center rounded-xl border border-stone-200 bg-white shadow-xs">
+          <Loader2 className="h-5 w-5 animate-spin text-emerald-700" />
         </div>
       ) : error || !bundle ? (
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-6 text-amber-950">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-amber-800">
           <div className="flex items-start gap-2.5">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
             <div>
-              <h1 className="text-base font-extrabold">
+              <h1 className="text-sm font-semibold text-stone-900">
                 Rescue Bundle Unavailable
               </h1>
-              <p className="mt-1 text-sm">{error ?? "Bundle not found."}</p>
+              <p className="mt-1 text-xs text-stone-600">
+                {error ?? "Bundle not found."}
+              </p>
             </div>
           </div>
         </div>
       ) : (
-        <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+        <article className="space-y-5 rounded-xl border border-stone-200 bg-white p-6 shadow-xs">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+              <span className="font-mono text-xs font-medium text-stone-500">
                 Bundle {bundle.bundleCode}
               </span>
-              <h1 className="mt-1 text-2xl font-black text-slate-900">
+              <h1 className="mt-1 text-2xl font-bold text-stone-900">
                 {bundle.confirmedCategory}
               </h1>
             </div>
             <span
-              className={`rounded-full px-3 py-1 text-xs font-extrabold uppercase ${
+              className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold uppercase ${
                 bundle.status === "claimed"
-                  ? "bg-slate-200 text-slate-700"
-                  : "bg-emerald-100 text-emerald-900"
+                  ? "border-stone-200 bg-stone-100 text-stone-600"
+                  : "border-emerald-200 bg-emerald-50 text-emerald-800"
               }`}
             >
               {bundle.status}
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 border border-slate-100">
+          <div className="grid grid-cols-2 gap-3 rounded-lg border border-stone-200 bg-stone-50 p-4">
             <div>
-              <p className="text-xs font-semibold text-slate-500">
-                Food Saved
-              </p>
-              <p className="text-lg font-black text-slate-900">
+              <p className="text-xs text-stone-500">Food Saved</p>
+              <p className="mt-0.5 text-lg font-bold text-stone-900 tabular-nums">
                 {bundle.estimatedWeightKg} kg
               </p>
             </div>
             <div>
-              <p className="text-xs font-semibold text-slate-500">
-                CO₂ Prevented
-              </p>
-              <p className="flex items-center gap-1 text-lg font-black text-emerald-800">
+              <p className="text-xs text-stone-500">CO₂ Prevented</p>
+              <p className="mt-0.5 flex items-center gap-1 text-lg font-bold text-emerald-700 tabular-nums">
                 <Leaf className="h-4 w-4" aria-hidden="true" />
                 {bundle.co2PreventedKg} kg
               </p>
             </div>
             <div>
-              <p className="text-xs font-semibold text-slate-500">
-                Rescue Offer
-              </p>
-              <p className="text-base font-extrabold text-slate-900">
+              <p className="text-xs text-stone-500">Rescue Offer</p>
+              <p className="mt-0.5 text-sm font-bold text-stone-900 tabular-nums">
                 {bundle.bundleMode === "donation"
                   ? "Free Community Donation"
                   : `$${bundle.rescuePriceUsd.toFixed(2)} (70% Off $${bundle.originalValueUsd.toFixed(2)})`}
               </p>
             </div>
             <div>
-              <p className="text-xs font-semibold text-slate-500">
-                Pickup Window
-              </p>
-              <p className="flex items-center gap-1 text-sm font-bold text-slate-800">
-                <Clock className="h-4 w-4 text-slate-500" aria-hidden="true" />
+              <p className="text-xs text-stone-500">Pickup Window</p>
+              <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-stone-800">
+                <Clock className="h-4 w-4 text-stone-400" aria-hidden="true" />
                 Before closing (2h)
               </p>
             </div>
           </div>
 
           {bundle.status === "claimed" ? (
-            <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-bold text-emerald-900">
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" />
+            <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-semibold text-emerald-800">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
               <span>
-                This rescue bundle has been claimed and diverted from waste!
+                This rescue bundle has been claimed and diverted from waste.
               </span>
             </div>
           ) : (
@@ -185,12 +182,12 @@ export default function RescueBundleClaimPage() {
               type="button"
               onClick={handleClaim}
               disabled={claiming}
-              className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
+              className="flex w-full min-h-[46px] items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
             >
               {claiming ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <PackageCheck className="h-5 w-5" />
+                <PackageCheck className="h-4 w-4" />
               )}
               <span>Mark Rescue Bundle as Claimed</span>
             </button>

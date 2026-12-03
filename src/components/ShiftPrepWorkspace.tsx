@@ -246,7 +246,9 @@ export function ShiftPrepWorkspace() {
     const p = Number(preppedQty);
     const s = Number(soldQty);
     if (!Number.isInteger(p) || p <= 0) {
-      return { error: "Prepped quantity must be a whole number greater than 0." };
+      return {
+        error: "Prepped quantity must be a whole number greater than 0.",
+      };
     }
     if (!Number.isInteger(s) || s < 0) {
       return { error: "Sold quantity must be 0 or greater." };
@@ -369,10 +371,17 @@ export function ShiftPrepWorkspace() {
       {/* Page Header */}
       <section className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
-            Shift Prep &amp; Loss Tracker
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-stone-900">
+              Shift Prep &amp; Loss Tracker
+            </h1>
+            {dataSource === "sample_demo" && (
+              <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+                Demo Mode
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-xs text-stone-500">
             Log shift prep vs. units sold in under 30 seconds and get
             deterministic EWMA next-shift targets to cut over-prep waste.
           </p>
@@ -382,10 +391,10 @@ export function ShiftPrepWorkspace() {
           type="button"
           onClick={() => void fetchAllData()}
           disabled={loading}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800 shadow-sm hover:bg-slate-100 disabled:opacity-60 cursor-pointer"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3.5 text-xs font-medium text-stone-700 shadow-xs transition hover:bg-stone-50 disabled:opacity-50 cursor-pointer"
         >
           <RefreshCw
-            className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
+            className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
             aria-hidden="true"
           />
           Refresh
@@ -396,20 +405,20 @@ export function ShiftPrepWorkspace() {
       {feedbackBanner && (
         <div
           role="status"
-          className={`flex items-start gap-3 rounded-2xl border p-4 text-sm font-semibold ${
+          className={`flex items-start gap-2.5 rounded-xl border p-3.5 text-sm font-medium ${
             feedbackBanner.type === "success"
-              ? "border-emerald-300 bg-emerald-50 text-emerald-950"
-              : "border-rose-300 bg-rose-50 text-rose-950"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+              : "border-rose-200 bg-rose-50 text-rose-800"
           }`}
         >
           {feedbackBanner.type === "success" ? (
             <CheckCircle2
-              className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700"
+              className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700"
               aria-hidden="true"
             />
           ) : (
             <AlertTriangle
-              className="mt-0.5 h-5 w-5 shrink-0 text-rose-700"
+              className="mt-0.5 h-4 w-4 shrink-0 text-rose-600"
               aria-hidden="true"
             />
           )}
@@ -421,36 +430,35 @@ export function ShiftPrepWorkspace() {
       {apiError && (
         <section
           role="alert"
-          className="rounded-2xl border-2 border-amber-400 bg-amber-50 p-5 text-amber-950 shadow-sm"
+          className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs"
         >
           <div className="flex items-start gap-3">
             <DatabaseZap
-              className="mt-0.5 h-6 w-6 shrink-0 text-amber-700"
+              className="mt-0.5 h-5 w-5 shrink-0 text-amber-700"
               aria-hidden="true"
             />
-            <div className="space-y-1.5">
-              <h2 className="text-base font-extrabold">
+            <div className="space-y-1">
+              <h2 className="text-sm font-semibold text-stone-900">
                 {apiError.code === "DB_NOT_CONFIGURED"
                   ? "Neon PostgreSQL Connection Required"
                   : "Database Connection Unavailable"}
               </h2>
-              <p className="text-sm leading-relaxed">{apiError.message}</p>
-              <p className="text-xs text-amber-900">
-                Zero fake data policy: ShiftRescue AI never displays hardcoded
-                mock rows pretending to be database records. Copy{" "}
-                <code className="rounded bg-amber-200/70 px-1.5 py-0.5 font-mono">
+              <p className="text-xs text-stone-500">{apiError.message}</p>
+              <p className="text-xs text-stone-500">
+                Zero fake data policy: copy{" "}
+                <code className="rounded border border-stone-200 bg-stone-50 px-1 py-0.5 font-mono text-stone-700">
                   .env.example
                 </code>{" "}
                 to{" "}
-                <code className="rounded bg-amber-200/70 px-1.5 py-0.5 font-mono">
+                <code className="rounded border border-stone-200 bg-stone-50 px-1 py-0.5 font-mono text-stone-700">
                   .env
                 </code>{" "}
-                with your Neon Free Tier pooled{" "}
-                <code className="rounded bg-amber-200/70 px-1.5 py-0.5 font-mono">
+                with your Neon pooled{" "}
+                <code className="rounded border border-stone-200 bg-stone-50 px-1 py-0.5 font-mono text-stone-700">
                   DATABASE_URL
                 </code>{" "}
                 and run{" "}
-                <code className="rounded bg-amber-200/70 px-1.5 py-0.5 font-mono">
+                <code className="rounded border border-stone-200 bg-stone-50 px-1 py-0.5 font-mono text-stone-700">
                   npm run db:push
                 </code>
                 .
@@ -462,19 +470,19 @@ export function ShiftPrepWorkspace() {
 
       {/* Next-Shift Forecast Cards */}
       <section aria-labelledby="forecast-heading" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3 shadow-xs">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800">
-              <TrendingUp className="h-5 w-5" aria-hidden="true" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+              <TrendingUp className="h-4 w-4" aria-hidden="true" />
             </div>
             <div>
               <h2
                 id="forecast-heading"
-                className="text-lg font-extrabold text-slate-900"
+                className="text-sm font-semibold text-stone-900"
               >
                 Next-Shift Prep Forecast
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-stone-500">
                 Cold-Start → Early Baseline → Adaptive EWMA (α = 0.4)
               </p>
             </div>
@@ -482,16 +490,16 @@ export function ShiftPrepWorkspace() {
 
           <div className="flex flex-wrap items-center gap-3">
             {totalSavingsUsd > 0 && (
-              <span className="rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-extrabold text-white">
+              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 tabular-nums">
                 Est. Savings: ${totalSavingsUsd.toFixed(2)} / shift
               </span>
             )}
-            <label className="flex items-center gap-2 text-xs font-bold text-slate-700">
-              <span>Planning For:</span>
+            <label className="flex items-center gap-2 text-xs font-medium text-stone-500">
+              <span>Planning For</span>
               <select
                 value={targetDayOfWeek}
                 onChange={(e) => setTargetDayOfWeek(Number(e.target.value))}
-                className="min-h-[40px] rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm font-bold text-slate-900 focus:border-emerald-600 focus:outline-none"
+                className="h-9 rounded-lg border border-stone-200 bg-stone-50 px-3 text-xs font-semibold text-stone-900 focus:border-emerald-700 focus:outline-none"
               >
                 {DAY_OPTIONS.map((day) => (
                   <option key={day.value} value={day.value}>
@@ -508,21 +516,21 @@ export function ShiftPrepWorkspace() {
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
-                className="h-52 animate-pulse rounded-2xl border border-slate-200 bg-white p-5"
+                className="h-48 animate-pulse rounded-xl border border-stone-200 bg-white p-5"
               >
-                <div className="h-4 w-1/2 rounded bg-slate-200" />
-                <div className="mt-4 h-16 rounded-xl bg-slate-100" />
-                <div className="mt-4 h-3 w-3/4 rounded bg-slate-200" />
+                <div className="h-4 w-1/2 rounded bg-stone-200" />
+                <div className="mt-4 h-12 rounded-lg bg-stone-100" />
+                <div className="mt-5 h-3 w-3/4 rounded bg-stone-100" />
               </div>
             ))}
           </div>
         ) : forecasts.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
-            <p className="text-base font-bold text-slate-800">
+          <div className="rounded-xl border border-dashed border-stone-200 bg-white p-8 text-center shadow-xs">
+            <p className="text-sm font-semibold text-stone-900">
               No menu items in{" "}
-              <span className="font-mono text-sm">{dataSource}</span> yet
+              <span className="font-mono text-xs">{dataSource}</span> yet
             </p>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-xs text-stone-500">
               Add your top perishable menu item below (e.g., Beef Empanadas or
               Butter Croissants) to start tracking shift prep and forecasts.
             </p>
@@ -542,17 +550,17 @@ export function ShiftPrepWorkspace() {
       {/* Two-Column Action Forms: Quick-Add Item + Fast Log Shift */}
       <section className="grid gap-6 lg:grid-cols-12">
         {/* Form 1: Quick-Add Menu Item */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-5">
+        <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs lg:col-span-5">
           <div className="flex items-center gap-2">
             <PlusCircle
-              className="h-5 w-5 text-emerald-700"
+              className="h-4 w-4 text-emerald-700"
               aria-hidden="true"
             />
-            <h2 className="text-lg font-extrabold text-slate-900">
+            <h2 className="text-base font-semibold text-stone-900">
               1. Quick-Add Menu Item
             </h2>
           </div>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-stone-500">
             Add high-waste items once; reuse every shift.
           </p>
 
@@ -560,7 +568,7 @@ export function ShiftPrepWorkspace() {
             <div>
               <label
                 htmlFor="menu-item-name"
-                className="block text-xs font-bold text-slate-700"
+                className="block text-xs font-medium text-stone-700"
               >
                 Item Name
               </label>
@@ -572,14 +580,14 @@ export function ShiftPrepWorkspace() {
                 placeholder="e.g., Almond Croissant or Birria Taco"
                 value={itemName}
                 onChange={(e) => setItemName(e.target.value)}
-                className="mt-1 w-full min-h-[44px] rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none"
+                className="mt-1 w-full min-h-[42px] rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-emerald-700 focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="menu-item-category"
-                className="block text-xs font-bold text-slate-700"
+                className="block text-xs font-medium text-stone-700"
               >
                 Category
               </label>
@@ -587,7 +595,7 @@ export function ShiftPrepWorkspace() {
                 id="menu-item-category"
                 value={itemCategory}
                 onChange={(e) => setItemCategory(e.target.value)}
-                className="mt-1 w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none"
+                className="mt-1 w-full min-h-[42px] rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 focus:border-emerald-700 focus:outline-none"
               >
                 {VENDOR_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -601,7 +609,7 @@ export function ShiftPrepWorkspace() {
               <div>
                 <label
                   htmlFor="menu-item-cost"
-                  className="block text-xs font-bold text-slate-700"
+                  className="block text-xs font-medium text-stone-700"
                 >
                   Unit Cost ($)
                 </label>
@@ -614,14 +622,14 @@ export function ShiftPrepWorkspace() {
                   required
                   value={itemCostUsd}
                   onChange={(e) => setItemCostUsd(e.target.value)}
-                  className="mt-1 w-full min-h-[44px] rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-emerald-600 focus:outline-none"
+                  className="mt-1 w-full min-h-[42px] rounded-lg border border-stone-200 px-3 py-2 text-sm font-medium text-stone-900 tabular-nums focus:border-emerald-700 focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="menu-item-price"
-                  className="block text-xs font-bold text-slate-700"
+                  className="block text-xs font-medium text-stone-700"
                 >
                   Sale Price ($)
                 </label>
@@ -634,14 +642,14 @@ export function ShiftPrepWorkspace() {
                   required
                   value={itemPriceUsd}
                   onChange={(e) => setItemPriceUsd(e.target.value)}
-                  className="mt-1 w-full min-h-[44px] rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-emerald-600 focus:outline-none"
+                  className="mt-1 w-full min-h-[42px] rounded-lg border border-stone-200 px-3 py-2 text-sm font-medium text-stone-900 tabular-nums focus:border-emerald-700 focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="menu-item-weight"
-                  className="block text-xs font-bold text-slate-700"
+                  className="block text-xs font-medium text-stone-700"
                 >
                   Weight (kg)
                 </label>
@@ -654,7 +662,7 @@ export function ShiftPrepWorkspace() {
                   required
                   value={itemWeightKg}
                   onChange={(e) => setItemWeightKg(e.target.value)}
-                  className="mt-1 w-full min-h-[44px] rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-900 focus:border-emerald-600 focus:outline-none"
+                  className="mt-1 w-full min-h-[42px] rounded-lg border border-stone-200 px-3 py-2 text-sm font-medium text-stone-900 tabular-nums focus:border-emerald-700 focus:outline-none"
                 />
               </div>
             </div>
@@ -662,7 +670,7 @@ export function ShiftPrepWorkspace() {
             <button
               type="submit"
               disabled={submittingItem || !itemName.trim()}
-              className="mt-2 flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+              className="mt-2 flex w-full min-h-[44px] items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-800 disabled:bg-stone-200 disabled:text-stone-400 disabled:cursor-not-allowed cursor-pointer"
             >
               {submittingItem ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -675,17 +683,17 @@ export function ShiftPrepWorkspace() {
         </div>
 
         {/* Form 2: Fast Log Shift */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-7">
+        <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs lg:col-span-7">
           <div className="flex items-center gap-2">
             <ClipboardPlus
-              className="h-5 w-5 text-emerald-700"
+              className="h-4 w-4 text-emerald-700"
               aria-hidden="true"
             />
-            <h2 className="text-lg font-extrabold text-slate-900">
+            <h2 className="text-base font-semibold text-stone-900">
               2. Log Completed Shift
             </h2>
           </div>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-stone-500">
             Enter prepped vs. sold units at close. Surplus, CO₂ risk, and dollar
             loss update live.
           </p>
@@ -695,7 +703,7 @@ export function ShiftPrepWorkspace() {
               <div>
                 <label
                   htmlFor="shift-item-select"
-                  className="block text-xs font-bold text-slate-700"
+                  className="block text-xs font-medium text-stone-700"
                 >
                   Menu Item
                 </label>
@@ -705,7 +713,7 @@ export function ShiftPrepWorkspace() {
                   disabled={menuItems.length === 0}
                   value={selectedMenuItemId}
                   onChange={(e) => setSelectedMenuItemId(e.target.value)}
-                  className="mt-1 w-full min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-900 disabled:bg-slate-100 focus:border-emerald-600 focus:outline-none"
+                  className="mt-1 w-full min-h-[42px] rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm font-medium text-stone-900 disabled:bg-stone-100 focus:border-emerald-700 focus:outline-none"
                 >
                   {menuItems.length === 0 ? (
                     <option value="">Add a menu item first</option>
@@ -722,7 +730,7 @@ export function ShiftPrepWorkspace() {
               <div>
                 <label
                   htmlFor="shift-date-input"
-                  className="block text-xs font-bold text-slate-700"
+                  className="block text-xs font-medium text-stone-700"
                 >
                   Shift Date
                   {shiftDate
@@ -735,14 +743,14 @@ export function ShiftPrepWorkspace() {
                   required
                   value={shiftDate}
                   onChange={(e) => setShiftDate(e.target.value)}
-                  className="mt-1 w-full min-h-[44px] rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-semibold text-slate-900 focus:border-emerald-600 focus:outline-none"
+                  className="mt-1 w-full min-h-[42px] rounded-lg border border-stone-200 px-3 py-2 text-sm font-medium text-stone-900 tabular-nums focus:border-emerald-700 focus:outline-none"
                 />
               </div>
             </div>
 
             {/* Shift Type Pill Buttons */}
             <div>
-              <span className="block text-xs font-bold text-slate-700">
+              <span className="block text-xs font-medium text-stone-700">
                 Shift Window
               </span>
               <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -753,10 +761,10 @@ export function ShiftPrepWorkspace() {
                       key={opt.value}
                       type="button"
                       onClick={() => setShiftType(opt.value)}
-                      className={`min-h-[42px] rounded-xl border px-3 py-2 text-xs font-extrabold transition cursor-pointer ${
+                      className={`min-h-[38px] rounded-lg border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
                         active
                           ? "border-emerald-700 bg-emerald-700 text-white"
-                          : "border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                          : "border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100 hover:text-stone-900"
                       }`}
                     >
                       {opt.label}
@@ -770,7 +778,7 @@ export function ShiftPrepWorkspace() {
               <div>
                 <label
                   htmlFor="prepped-qty-input"
-                  className="block text-xs font-bold text-slate-700"
+                  className="block text-xs font-medium text-stone-700"
                 >
                   Prepped Qty (units)
                 </label>
@@ -783,14 +791,14 @@ export function ShiftPrepWorkspace() {
                   required
                   value={preppedQty}
                   onChange={(e) => setPreppedQty(e.target.value)}
-                  className="mt-1 w-full min-h-[46px] rounded-xl border border-slate-300 px-3.5 py-2 text-base font-extrabold text-slate-900 focus:border-emerald-600 focus:outline-none"
+                  className="mt-1 w-full min-h-[44px] rounded-lg border border-stone-200 px-3.5 py-2 text-base font-bold text-stone-900 tabular-nums focus:border-emerald-700 focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="sold-qty-input"
-                  className="block text-xs font-bold text-slate-700"
+                  className="block text-xs font-medium text-stone-700"
                 >
                   Sold Qty (units)
                 </label>
@@ -803,51 +811,43 @@ export function ShiftPrepWorkspace() {
                   required
                   value={soldQty}
                   onChange={(e) => setSoldQty(e.target.value)}
-                  className="mt-1 w-full min-h-[46px] rounded-xl border border-slate-300 px-3.5 py-2 text-base font-extrabold text-slate-900 focus:border-emerald-600 focus:outline-none"
+                  className="mt-1 w-full min-h-[44px] rounded-lg border border-stone-200 px-3.5 py-2 text-base font-bold text-stone-900 tabular-nums focus:border-emerald-700 focus:outline-none"
                 />
               </div>
             </div>
 
             {/* Live Surplus & Loss Preview */}
             {selectedItem && livePreview && (
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+              <div className="rounded-lg border border-stone-200 bg-stone-50 p-3.5">
                 {"error" in livePreview ? (
-                  <p className="text-xs font-bold text-rose-700">
+                  <p className="text-xs font-semibold text-rose-600">
                     {livePreview.error}
                   </p>
                 ) : (
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <div>
-                      <p className="text-[11px] font-semibold text-slate-500">
-                        End-of-Shift Surplus
-                      </p>
-                      <p className="text-base font-black text-slate-900">
+                      <p className="text-xs text-stone-500">Surplus</p>
+                      <p className="mt-0.5 text-sm font-bold text-stone-900 tabular-nums">
                         {livePreview.metrics.surplusQty} units (
                         {Math.round(livePreview.metrics.wasteRate * 100)}%)
                       </p>
                     </div>
                     <div>
-                      <p className="text-[11px] font-semibold text-slate-500">
-                        Ingredient Cost Loss
-                      </p>
-                      <p className="text-base font-black text-rose-700">
+                      <p className="text-xs text-stone-500">Cost Loss</p>
+                      <p className="mt-0.5 text-sm font-bold text-rose-600 tabular-nums">
                         ${livePreview.metrics.ingredientLossUsd.toFixed(2)}
                       </p>
                     </div>
                     <div>
-                      <p className="text-[11px] font-semibold text-slate-500">
-                        Unsold Food Weight
-                      </p>
-                      <p className="text-base font-black text-slate-900">
+                      <p className="text-xs text-stone-500">Unsold Weight</p>
+                      <p className="mt-0.5 text-sm font-bold text-stone-900 tabular-nums">
                         {livePreview.metrics.surplusWeightKg} kg
                       </p>
                     </div>
                     <div>
-                      <p className="text-[11px] font-semibold text-slate-500">
-                        CO₂ Risk if Discarded
-                      </p>
-                      <p className="text-base font-black text-amber-800">
-                        {livePreview.metrics.co2RiskKg} kg CO₂
+                      <p className="text-xs text-stone-500">CO₂ Risk</p>
+                      <p className="mt-0.5 text-sm font-bold text-stone-900 tabular-nums">
+                        {livePreview.metrics.co2RiskKg} kg
                       </p>
                     </div>
                   </div>
@@ -858,7 +858,7 @@ export function ShiftPrepWorkspace() {
             <div>
               <label
                 htmlFor="shift-notes-input"
-                className="block text-xs font-bold text-slate-700"
+                className="block text-xs font-medium text-stone-700"
               >
                 Shift Note (Optional)
               </label>
@@ -869,7 +869,7 @@ export function ShiftPrepWorkspace() {
                 placeholder="e.g., Rainy afternoon or street festival nearby"
                 value={shiftNotes}
                 onChange={(e) => setShiftNotes(e.target.value)}
-                className="mt-1 w-full min-h-[42px] rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none"
+                className="mt-1 w-full min-h-[40px] rounded-lg border border-stone-200 px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-emerald-700 focus:outline-none"
               />
             </div>
 
@@ -880,7 +880,7 @@ export function ShiftPrepWorkspace() {
                 menuItems.length === 0 ||
                 Boolean(livePreview && "error" in livePreview)
               }
-              className="flex w-full min-h-[48px] items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
+              className="flex w-full min-h-[44px] items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-800 disabled:bg-stone-200 disabled:text-stone-400 disabled:cursor-not-allowed cursor-pointer"
             >
               {submittingShift ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -898,71 +898,73 @@ export function ShiftPrepWorkspace() {
         <div className="flex items-center justify-between">
           <h2
             id="history-heading"
-            className="text-lg font-extrabold text-slate-900"
+            className="text-base font-semibold text-stone-900"
           >
             Recent Logged Shifts ({shiftLogs.length})
           </h2>
-          <span className="font-mono text-xs font-semibold text-slate-500">
+          <span className="font-mono text-xs text-stone-500">
             source: {dataSource}
           </span>
         </div>
 
         {loading ? (
-          <div className="h-32 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+          <div className="h-32 animate-pulse rounded-xl border border-stone-200 bg-white" />
         ) : shiftLogs.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-600">
-            No shifts logged in <strong className="font-mono">{dataSource}</strong>{" "}
+          <div className="rounded-xl border border-dashed border-stone-200 bg-white p-6 text-center text-xs text-stone-500 shadow-xs">
+            No shifts logged in{" "}
+            <strong className="font-mono text-stone-700">{dataSource}</strong>{" "}
             mode yet. Log a shift above to populate your history.
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white shadow-xs">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-extrabold uppercase text-slate-600">
+              <thead className="border-b border-stone-200 bg-stone-50 text-xs font-medium text-stone-500">
                 <tr>
-                  <th className="px-4 py-3">Date</th>
-                  <th className="px-4 py-3">Item</th>
-                  <th className="px-4 py-3">Shift</th>
-                  <th className="px-4 py-3 text-right">Prepped</th>
-                  <th className="px-4 py-3 text-right">Sold</th>
-                  <th className="px-4 py-3 text-right">Surplus</th>
-                  <th className="px-4 py-3 text-right">Cost Loss</th>
+                  <th className="px-4 py-2.5">Date</th>
+                  <th className="px-4 py-2.5">Item</th>
+                  <th className="px-4 py-2.5">Shift</th>
+                  <th className="px-4 py-2.5 text-right">Prepped</th>
+                  <th className="px-4 py-2.5 text-right">Sold</th>
+                  <th className="px-4 py-2.5 text-right">Surplus</th>
+                  <th className="px-4 py-2.5 text-right">Cost Loss</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-stone-100">
                 {shiftLogs.map((log) => (
-                  <tr key={log.id} className="hover:bg-slate-50">
-                    <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-800">
+                  <tr key={log.id} className="hover:bg-stone-50/70">
+                    <td className="whitespace-nowrap px-4 py-3 text-xs font-medium text-stone-600 tabular-nums">
                       {log.shiftDate}
                     </td>
                     <td className="px-4 py-3">
-                      <div className="font-bold text-slate-900">
+                      <div className="text-sm font-semibold text-stone-900">
                         {log.menuItemName}
                       </div>
                       {log.notes && (
-                        <div className="text-xs text-slate-500">{log.notes}</div>
+                        <div className="text-xs text-stone-500">{log.notes}</div>
                       )}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 capitalize text-slate-600">
+                    <td className="whitespace-nowrap px-4 py-3 text-xs capitalize text-stone-500">
                       {log.shiftType.replace("_", " ")}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-slate-800">
+                    <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-stone-900 tabular-nums">
                       {log.preppedQty}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-slate-800">
+                    <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-stone-900 tabular-nums">
                       {log.soldQty}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right">
+                    <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">
                       <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                        className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${
                           log.surplusQty === 0
-                            ? "bg-emerald-100 text-emerald-900"
-                            : "bg-amber-100 text-amber-900"
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                            : "border-stone-200 bg-stone-50 text-stone-700"
                         }`}
                       >
-                        {log.surplusQty} ({Math.round(log.lossMetrics.wasteRate * 100)}%)
+                        {log.surplusQty} (
+                        {Math.round(log.lossMetrics.wasteRate * 100)}%)
                       </span>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right font-bold text-rose-700">
+                    <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-rose-600 tabular-nums">
                       ${log.lossMetrics.ingredientLossUsd.toFixed(2)}
                     </td>
                   </tr>

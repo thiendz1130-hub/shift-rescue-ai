@@ -198,7 +198,7 @@ export function VisionRescueWorkspace() {
   const activateManualMode = () => {
     setModelStatus("fallback_manual");
     setFallbackReason(
-      "Manual entry selected by vendor — pick the surplus category and tray weight below."
+      "Manual entry selected — confirm the surplus category and tray weight below."
     );
     setEvaluation(null);
     setLatencyMs(null);
@@ -317,26 +317,26 @@ export function VisionRescueWorkspace() {
   > = {
     idle: {
       label: "Idle",
-      classes: "bg-slate-200 text-slate-800",
+      classes: "border-stone-200 bg-stone-50 text-stone-600",
     },
     loading_model: {
       label:
         loadProgress !== undefined
           ? `Loading Model (${loadProgress}%)`
-          : "Downloading / Loading Model",
-      classes: "bg-sky-100 text-sky-900",
+          : "Loading Model",
+      classes: "border-stone-200 bg-stone-100 text-stone-700",
     },
     inferring: {
       label: "Running Inference",
-      classes: "bg-indigo-100 text-indigo-900",
+      classes: "border-stone-200 bg-stone-100 text-stone-700",
     },
     ready: {
       label: latencyMs ? `Ready (${latencyMs} ms)` : "Ready",
-      classes: "bg-emerald-100 text-emerald-900",
+      classes: "border-emerald-200 bg-emerald-50 text-emerald-800",
     },
     fallback_manual: {
-      label: "Manual Fallback",
-      classes: "bg-amber-100 text-amber-950",
+      label: "Manual Mode",
+      classes: "border-amber-200 bg-amber-50 text-amber-800",
     },
   };
 
@@ -347,18 +347,25 @@ export function VisionRescueWorkspace() {
       {/* Header */}
       <section className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
-            End-of-Shift Vision Rescue Scanner
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-stone-900">
+              End-of-Shift Vision Rescue Scanner
+            </h1>
+            {dataSource === "sample_demo" && (
+              <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+                Demo Mode
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-xs text-stone-500">
             Snap unsold trays at closing. Browser-side CLIP AI suggests the food
             category with explicit confidence, you verify weight, and generate a
             1-click QR Rescue Bundle.
           </p>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-sm">
-          <Cpu className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs text-stone-500 shadow-xs">
+          <Cpu className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
           <span>On-Device: {VISION_MODEL_ID} ($0 API)</span>
         </span>
       </section>
@@ -367,16 +374,16 @@ export function VisionRescueWorkspace() {
       {feedbackBanner && (
         <div
           role="status"
-          className={`flex items-start gap-3 rounded-2xl border p-4 text-sm font-semibold ${
+          className={`flex items-start gap-2.5 rounded-xl border p-3.5 text-sm font-medium ${
             feedbackBanner.type === "success"
-              ? "border-emerald-300 bg-emerald-50 text-emerald-950"
-              : "border-rose-300 bg-rose-50 text-rose-950"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+              : "border-rose-200 bg-rose-50 text-rose-800"
           }`}
         >
           {feedbackBanner.type === "success" ? (
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
           ) : (
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" />
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
           )}
           <span>{feedbackBanner.text}</span>
         </div>
@@ -386,24 +393,28 @@ export function VisionRescueWorkspace() {
       {apiError && (
         <section
           role="alert"
-          className="rounded-2xl border-2 border-amber-400 bg-amber-50 p-5 text-amber-950 shadow-sm"
+          className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs"
         >
           <div className="flex items-start gap-3">
-            <DatabaseZap className="mt-0.5 h-6 w-6 shrink-0 text-amber-700" />
+            <DatabaseZap className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
             <div className="space-y-1">
-              <h2 className="text-base font-extrabold">
+              <h2 className="text-sm font-semibold text-stone-900">
                 {apiError.code === "DB_NOT_CONFIGURED"
                   ? "Neon PostgreSQL Required to Save Bundles"
                   : "Database Temporarily Unavailable"}
               </h2>
-              <p className="text-sm">{apiError.message}</p>
-              <p className="text-xs text-amber-900">
-                You can still test the 100% browser-side Vision AI model right
-                now; saving QR Rescue Bundles requires a pooled{" "}
-                <code className="rounded bg-amber-200/70 px-1 py-0.5 font-mono">
+              <p className="text-xs text-stone-500">{apiError.message}</p>
+              <p className="text-xs text-stone-500">
+                Browser-side Vision AI still runs locally; saving QR Rescue
+                Bundles requires a pooled{" "}
+                <code className="rounded border border-stone-200 bg-stone-50 px-1 py-0.5 font-mono text-stone-700">
                   DATABASE_URL
                 </code>{" "}
-                in <code className="rounded bg-amber-200/70 px-1 py-0.5 font-mono">.env</code>.
+                in{" "}
+                <code className="rounded border border-stone-200 bg-stone-50 px-1 py-0.5 font-mono text-stone-700">
+                  .env
+                </code>
+                .
               </p>
             </div>
           </div>
@@ -413,32 +424,34 @@ export function VisionRescueWorkspace() {
       {/* Main 2-Column Scanner & Verification Grid */}
       <section className="grid gap-6 lg:grid-cols-12">
         {/* Left: Capture / Upload + Transparent Model Status */}
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-6">
+        <div className="space-y-4 rounded-xl border border-stone-200 bg-white p-5 shadow-xs lg:col-span-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900">
-              <Camera className="h-5 w-5 text-emerald-700" aria-hidden="true" />
+            <h2 className="flex items-center gap-2 text-base font-semibold text-stone-900">
+              <Camera className="h-4 w-4 text-emerald-700" aria-hidden="true" />
               1. Scan Surplus Tray
             </h2>
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold ${currentStatusBadge.classes}`}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium tabular-nums ${currentStatusBadge.classes}`}
             >
               {(modelStatus === "loading_model" ||
                 modelStatus === "inferring") && (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="h-3 w-3 animate-spin" />
               )}
               {currentStatusBadge.label}
             </span>
           </div>
 
           {/* Model Status Progress Bar */}
-          <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700">
-            <p className="font-semibold">{statusMessage}</p>
+          <div className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-500">
+            <p>{statusMessage}</p>
             {modelStatus === "loading_model" &&
               typeof loadProgress === "number" && (
-                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-stone-200">
                   <div
-                    className="h-full rounded-full bg-sky-600 transition-all"
-                    style={{ width: `${Math.min(100, Math.max(0, loadProgress))}%` }}
+                    className="h-full rounded-full bg-emerald-700 transition-all"
+                    style={{
+                      width: `${Math.min(100, Math.max(0, loadProgress))}%`,
+                    }}
                   />
                 </div>
               )}
@@ -456,19 +469,19 @@ export function VisionRescueWorkspace() {
 
           {/* Image Preview or Upload Zone */}
           {previewUrl ? (
-            <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-950">
+            <div className="relative overflow-hidden rounded-xl border border-stone-200 bg-stone-900">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={previewUrl}
                 alt="Surplus food tray preview"
-                className="h-64 w-full object-cover"
+                className="h-60 w-full object-cover"
               />
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="absolute right-3 bottom-3 inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-slate-900/90 px-3.5 py-2 text-xs font-extrabold text-white backdrop-blur hover:bg-slate-800 cursor-pointer"
+                className="absolute right-3 bottom-3 inline-flex h-9 items-center gap-1.5 rounded-lg bg-stone-900/90 px-3 text-xs font-medium text-white backdrop-blur hover:bg-stone-800 cursor-pointer"
               >
-                <Camera className="h-4 w-4" aria-hidden="true" />
+                <Camera className="h-3.5 w-3.5" aria-hidden="true" />
                 Retake / Upload New
               </button>
             </div>
@@ -476,67 +489,66 @@ export function VisionRescueWorkspace() {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="flex h-56 w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 text-center transition hover:border-emerald-600 hover:bg-emerald-50/40 cursor-pointer"
+              className="flex h-52 w-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-stone-300 bg-stone-50/70 p-6 text-center transition hover:border-emerald-700 hover:bg-emerald-50/30 cursor-pointer"
             >
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-700 text-white shadow-sm">
-                <Upload className="h-6 w-6" aria-hidden="true" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-700 text-white shadow-xs">
+                <Upload className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
-                <p className="text-sm font-extrabold text-slate-900">
-                  Tap to Capture Camera Photo or Upload Tray Image
+                <p className="text-sm font-semibold text-stone-900">
+                  Capture Camera Photo or Upload Tray Image
                 </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  JPEG, PNG, or WebP up to 10 MB • Runs 100% locally in your
-                  browser
+                <p className="mt-1 text-xs text-stone-500">
+                  JPEG, PNG, or WebP up to 10 MB · Runs locally in your browser
                 </p>
               </div>
             </button>
           )}
 
           {imageError && (
-            <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800">
+            <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-600">
               {imageError}
             </p>
           )}
 
           {/* Direct Manual Fallback Button */}
-          <div className="flex items-center justify-between gap-2 pt-1">
+          <div className="flex items-center justify-between gap-2 pt-0.5">
             <button
               type="button"
               onClick={activateManualMode}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 text-xs font-medium text-stone-700 transition hover:bg-stone-50 cursor-pointer"
             >
               Skip AI — Use Manual Entry
             </button>
-            <span className="text-[11px] font-medium text-slate-500">
+            <span className="text-xs text-stone-500">
               First scan caches CLIP weights locally
             </span>
           </div>
 
           {/* Prediction Result Card */}
           {evaluation?.topPrediction && (
-            <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div className="space-y-3 rounded-xl border border-stone-200 bg-stone-50 p-4">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-600">
-                  <Sparkles className="h-4 w-4 text-indigo-600" />
+                <div className="flex items-center gap-1.5 text-xs font-medium text-stone-500">
+                  <Sparkles className="h-3.5 w-3.5 text-emerald-700" />
                   <span>Browser AI Prediction</span>
                 </div>
                 {latencyMs !== null && (
-                  <span className="font-mono text-[11px] font-semibold text-slate-500">
+                  <span className="font-mono text-xs text-stone-500 tabular-nums">
                     {latencyMs} ms
                   </span>
                 )}
               </div>
 
               <div className="flex items-baseline justify-between gap-2">
-                <p className="text-lg font-black text-slate-900">
+                <p className="text-lg font-bold text-stone-900">
                   {evaluation.topPrediction.label}
                 </p>
                 <span
-                  className={`rounded-lg px-2.5 py-1 text-xs font-extrabold ${
+                  className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${
                     evaluation.isLowConfidence
-                      ? "bg-amber-200 text-amber-950"
-                      : "bg-emerald-100 text-emerald-900"
+                      ? "border-amber-200 bg-amber-50 text-amber-800"
+                      : "border-emerald-200 bg-emerald-50 text-emerald-800"
                   }`}
                 >
                   {evaluation.confidencePct}% confidence
@@ -544,12 +556,12 @@ export function VisionRescueWorkspace() {
               </div>
 
               {/* Confidence Score Bar */}
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-stone-200">
                 <div
                   className={`h-full rounded-full transition-all ${
                     evaluation.isLowConfidence
                       ? "bg-amber-500"
-                      : "bg-emerald-600"
+                      : "bg-emerald-700"
                   }`}
                   style={{ width: `${evaluation.confidencePct}%` }}
                 />
@@ -559,31 +571,27 @@ export function VisionRescueWorkspace() {
               {evaluation.isLowConfidence && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2.5 rounded-xl border border-amber-400 bg-amber-100 p-3 text-xs font-bold text-amber-950"
+                  className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800"
                 >
-                  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-800" />
+                  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
                   <span>
-                    Low AI confidence (under{" "}
-                    {Math.round(LOW_CONFIDENCE_THRESHOLD * 100)}%). Never treat
-                    uncertain predictions as facts — please verify or override
-                    the food category on the right before generating your QR
-                    bundle.
+                    Confidence below{" "}
+                    {Math.round(LOW_CONFIDENCE_THRESHOLD * 100)}% — verify or
+                    override the food category before generating your QR bundle.
                   </span>
                 </div>
               )}
 
               {/* Top-3 Candidates */}
               <div className="space-y-1 pt-1">
-                <p className="text-[11px] font-bold uppercase text-slate-500">
-                  Top Candidates
-                </p>
+                <p className="text-xs text-stone-500">Top Candidates</p>
                 {evaluation.topCandidates.map((cand) => (
                   <div
                     key={cand.label}
-                    className="flex items-center justify-between text-xs text-slate-700"
+                    className="flex items-center justify-between text-xs text-stone-600 tabular-nums"
                   >
-                    <span className="font-medium">{cand.label}</span>
-                    <span className="font-mono font-bold">
+                    <span>{cand.label}</span>
+                    <span className="font-mono font-medium">
                       {Math.round(cand.score * 100)}%
                     </span>
                   </div>
@@ -594,7 +602,7 @@ export function VisionRescueWorkspace() {
 
           {/* Fallback Explanation Banner */}
           {fallbackReason && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-semibold text-amber-950">
+            <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
               <span>{fallbackReason}</span>
             </div>
@@ -602,14 +610,14 @@ export function VisionRescueWorkspace() {
         </div>
 
         {/* Right: Mandatory Human-in-the-Loop Verification & Bundle Generator */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-6">
+        <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs lg:col-span-6">
           <div className="flex items-center gap-2">
-            <QrCode className="h-5 w-5 text-emerald-700" aria-hidden="true" />
-            <h2 className="text-lg font-extrabold text-slate-900">
+            <QrCode className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+            <h2 className="text-base font-semibold text-stone-900">
               2. Verify &amp; Generate QR Rescue Bundle
             </h2>
           </div>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-stone-500">
             Mandatory Human-in-the-Loop step: confirm or override category and
             tray weight before publishing.
           </p>
@@ -618,12 +626,12 @@ export function VisionRescueWorkspace() {
             <div>
               <label
                 htmlFor="confirmed-category-select"
-                className="flex items-center justify-between text-xs font-bold text-slate-700"
+                className="flex items-center justify-between text-xs font-medium text-stone-700"
               >
                 <span>Confirmed Food Category</span>
                 {wasOverridden && (
-                  <span className="rounded bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-900">
-                    Manual Override Active
+                  <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                    Manual Override
                   </span>
                 )}
               </label>
@@ -631,7 +639,7 @@ export function VisionRescueWorkspace() {
                 id="confirmed-category-select"
                 value={confirmedCategory}
                 onChange={(e) => handleCategoryChange(e.target.value)}
-                className="mt-1 w-full min-h-[46px] rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-bold text-slate-900 focus:border-emerald-600 focus:outline-none"
+                className="mt-1 w-full min-h-[44px] rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm font-semibold text-stone-900 focus:border-emerald-700 focus:outline-none"
               >
                 {VISION_CATEGORIES.map((cat) => (
                   <option key={cat.id} value={cat.label}>
@@ -645,7 +653,7 @@ export function VisionRescueWorkspace() {
               <div>
                 <label
                   htmlFor="tray-weight-input"
-                  className="block text-xs font-bold text-slate-700"
+                  className="block text-xs font-medium text-stone-700"
                 >
                   Estimated Weight (kg)
                 </label>
@@ -658,14 +666,14 @@ export function VisionRescueWorkspace() {
                   required
                   value={estimatedWeightKg}
                   onChange={(e) => setEstimatedWeightKg(e.target.value)}
-                  className="mt-1 w-full min-h-[46px] rounded-xl border border-slate-300 px-3.5 py-2 text-base font-extrabold text-slate-900 focus:border-emerald-600 focus:outline-none"
+                  className="mt-1 w-full min-h-[44px] rounded-lg border border-stone-200 px-3.5 py-2 text-base font-bold text-stone-900 tabular-nums focus:border-emerald-700 focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="orig-value-input"
-                  className="block text-xs font-bold text-slate-700"
+                  className="block text-xs font-medium text-stone-700"
                 >
                   Original Retail Value ($)
                 </label>
@@ -678,35 +686,35 @@ export function VisionRescueWorkspace() {
                   required
                   value={originalValueUsd}
                   onChange={(e) => setOriginalValueUsd(e.target.value)}
-                  className="mt-1 w-full min-h-[46px] rounded-xl border border-slate-300 px-3.5 py-2 text-base font-extrabold text-slate-900 focus:border-emerald-600 focus:outline-none"
+                  className="mt-1 w-full min-h-[44px] rounded-lg border border-stone-200 px-3.5 py-2 text-base font-bold text-stone-900 tabular-nums focus:border-emerald-700 focus:outline-none"
                 />
               </div>
             </div>
 
             {/* Bundle Mode Toggle */}
             <div>
-              <span className="block text-xs font-bold text-slate-700">
+              <span className="block text-xs font-medium text-stone-700">
                 Rescue Distribution Mode
               </span>
               <div className="mt-1.5 grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => setBundleMode("discount_70")}
-                  className={`flex min-h-[54px] flex-col items-start justify-center rounded-xl border p-3 text-left transition cursor-pointer ${
+                  className={`flex min-h-[52px] flex-col items-start justify-center rounded-lg border p-3 text-left transition cursor-pointer ${
                     bundleMode === "discount_70"
                       ? "border-emerald-700 bg-emerald-700 text-white"
-                      : "border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-100"
+                      : "border-stone-200 bg-stone-50 text-stone-800 hover:bg-stone-100"
                   }`}
                 >
-                  <span className="flex items-center gap-1.5 text-xs font-extrabold">
-                    <Tag className="h-4 w-4" aria-hidden="true" />
+                  <span className="flex items-center gap-1.5 text-xs font-semibold">
+                    <Tag className="h-3.5 w-3.5" aria-hidden="true" />
                     70% Off Discount
                   </span>
                   <span
-                    className={`mt-0.5 text-[11px] ${
+                    className={`mt-0.5 text-xs ${
                       bundleMode === "discount_70"
                         ? "text-emerald-100"
-                        : "text-slate-500"
+                        : "text-stone-500"
                     }`}
                   >
                     Recover 30% cash fast
@@ -716,21 +724,21 @@ export function VisionRescueWorkspace() {
                 <button
                   type="button"
                   onClick={() => setBundleMode("donation")}
-                  className={`flex min-h-[54px] flex-col items-start justify-center rounded-xl border p-3 text-left transition cursor-pointer ${
+                  className={`flex min-h-[52px] flex-col items-start justify-center rounded-lg border p-3 text-left transition cursor-pointer ${
                     bundleMode === "donation"
                       ? "border-emerald-700 bg-emerald-700 text-white"
-                      : "border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-100"
+                      : "border-stone-200 bg-stone-50 text-stone-800 hover:bg-stone-100"
                   }`}
                 >
-                  <span className="flex items-center gap-1.5 text-xs font-extrabold">
-                    <HandHelping className="h-4 w-4" aria-hidden="true" />
+                  <span className="flex items-center gap-1.5 text-xs font-semibold">
+                    <HandHelping className="h-3.5 w-3.5" aria-hidden="true" />
                     Community Donation
                   </span>
                   <span
-                    className={`mt-0.5 text-[11px] ${
+                    className={`mt-0.5 text-xs ${
                       bundleMode === "donation"
                         ? "text-emerald-100"
-                        : "text-slate-500"
+                        : "text-stone-500"
                     }`}
                   >
                     $0 pickup for pantry/neighbors
@@ -740,37 +748,35 @@ export function VisionRescueWorkspace() {
             </div>
 
             {/* Live Impact Preview */}
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
+            <div className="rounded-lg border border-stone-200 bg-stone-50 p-3.5">
               {"error" in liveImpact ? (
-                <p className="text-xs font-bold text-rose-700">
+                <p className="text-xs font-semibold text-rose-600">
                   {liveImpact.error}
                 </p>
               ) : (
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <p className="text-[11px] font-semibold text-emerald-900">
-                      Waste Prevented
-                    </p>
-                    <p className="text-base font-black text-slate-900">
+                    <p className="text-xs text-stone-500">Waste Prevented</p>
+                    <p className="mt-0.5 text-base font-bold text-stone-900 tabular-nums">
                       {Number(estimatedWeightKg)} kg
                     </p>
                   </div>
                   <div>
-                    <p className="text-[11px] font-semibold text-emerald-900">
+                    <p className="text-xs text-stone-500">
                       CO₂ Prevented (2.5×)
                     </p>
-                    <p className="flex items-center gap-1 text-base font-black text-emerald-800">
+                    <p className="mt-0.5 flex items-center gap-1 text-base font-bold text-emerald-700 tabular-nums">
                       <Leaf className="h-4 w-4" aria-hidden="true" />
                       {liveImpact.co2Kg} kg
                     </p>
                   </div>
                   <div>
-                    <p className="text-[11px] font-semibold text-emerald-900">
+                    <p className="text-xs text-stone-500">
                       {bundleMode === "donation"
                         ? "Bundle Price"
                         : "Cash Recovered"}
                     </p>
-                    <p className="text-base font-black text-slate-900">
+                    <p className="mt-0.5 text-base font-bold text-stone-900 tabular-nums">
                       ${liveImpact.pricing.rescuePriceUsd.toFixed(2)}
                     </p>
                   </div>
@@ -781,12 +787,12 @@ export function VisionRescueWorkspace() {
             <button
               type="submit"
               disabled={submittingBundle || "error" in liveImpact}
-              className="flex w-full min-h-[50px] items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+              className="flex w-full min-h-[46px] items-center justify-center gap-2 rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-800 disabled:bg-stone-200 disabled:text-stone-400 disabled:cursor-not-allowed cursor-pointer"
             >
               {submittingBundle ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
-                <QrCode className="h-5 w-5" aria-hidden="true" />
+                <QrCode className="h-4 w-4" aria-hidden="true" />
               )}
               <span>Generate Rescue Bundle &amp; QR Code</span>
             </button>
@@ -796,10 +802,10 @@ export function VisionRescueWorkspace() {
 
       {/* Newly Generated QR Bundle Highlight */}
       {latestBundle && (
-        <section aria-labelledby="latest-qr-heading" className="space-y-3">
+        <section aria-labelledby="latest-qr-heading" className="space-y-2.5">
           <h2
             id="latest-qr-heading"
-            className="text-lg font-extrabold text-emerald-900"
+            className="text-sm font-semibold text-emerald-800"
           >
             Ready for Pickup — Show or Share QR Code
           </h2>
@@ -818,11 +824,11 @@ export function VisionRescueWorkspace() {
           <div>
             <h2
               id="bundles-list-heading"
-              className="text-lg font-extrabold text-slate-900"
+              className="text-base font-semibold text-stone-900"
             >
               Rescue Bundles ({bundles.length})
             </h2>
-            <p className="font-mono text-xs text-slate-500">
+            <p className="font-mono text-xs text-stone-500">
               source: {dataSource}
             </p>
           </div>
@@ -831,7 +837,7 @@ export function VisionRescueWorkspace() {
             type="button"
             onClick={() => void fetchBundles()}
             disabled={loadingBundles}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-100 cursor-pointer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 text-xs font-medium text-stone-700 shadow-xs transition hover:bg-stone-50 cursor-pointer"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${loadingBundles ? "animate-spin" : ""}`}
@@ -841,15 +847,16 @@ export function VisionRescueWorkspace() {
         </div>
 
         {loadingBundles ? (
-          <div className="h-40 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+          <div className="h-36 animate-pulse rounded-xl border border-stone-200 bg-white" />
         ) : bundles.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">
+          <div className="rounded-xl border border-dashed border-stone-200 bg-white p-8 text-center text-xs text-stone-500 shadow-xs">
             No rescue bundles recorded in{" "}
-            <strong className="font-mono">{dataSource}</strong> yet. Scan an
-            end-of-shift tray above to generate your first QR Rescue Bundle.
+            <strong className="font-mono text-stone-700">{dataSource}</strong>{" "}
+            yet. Scan an end-of-shift tray above to generate your first QR
+            Rescue Bundle.
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {bundles.map((bundle) => (
               <RescueQRCard
                 key={bundle.id}

@@ -3,12 +3,14 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  Activity,
   AlertTriangle,
   Camera,
   CheckCircle2,
   ClipboardList,
   DatabaseZap,
   DollarSign,
+  Eye,
   FlaskConical,
   Leaf,
   Loader2,
@@ -115,6 +117,16 @@ export function ImpactDashboardWorkspace() {
     void fetchTelemetry(dataSource, targetDayOfWeek);
   }, [isHydrated, dataSource, targetDayOfWeek, fetchTelemetry]);
 
+  // Auto-refresh when returning from claiming a bundle on /rescue/[code]
+  useEffect(() => {
+    if (!isHydrated) return;
+    const onFocus = () => {
+      void fetchTelemetry(dataSource, targetDayOfWeek);
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [isHydrated, dataSource, targetDayOfWeek, fetchTelemetry]);
+
   const handleLoadSampleScenario = async () => {
     setSeeding(true);
     setFeedbackBanner(null);
@@ -175,6 +187,7 @@ export function ImpactDashboardWorkspace() {
   };
 
   const kpis = telemetry?.kpis ?? EMPTY_KPI_DEFAULTS;
+  const benchmark = telemetry?.benchmark;
   const isPilot = dataSource === "pilot_test";
   const targetDayLabel = SHORT_DAY_NAMES[targetDayOfWeek] ?? "Next";
 
@@ -234,7 +247,7 @@ export function ImpactDashboardWorkspace() {
           </p>
           <p className="mt-1 text-xs text-stone-500 tabular-nums">
             {kpis.pendingAvailableKg > 0
-              ? `Verified claimed · +${kpis.pendingAvailableKg} kg awaiting pickup`
+              ? `Verified claimed · +${kpis.pendingAvailableKg} kg available for pickup`
               : "Verified from claimed bundles"}
           </p>
         </div>
@@ -262,11 +275,11 @@ export function ImpactDashboardWorkspace() {
           </p>
         </div>
 
-        {/* Card 3: Dollars Recovered (CLAIMED cash ONLY; Next-Shift Savings separated) */}
+        {/* Card 3: Dollars Recovered (Claimed Bundles) — separated from Est. Prep Savings */}
         <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-stone-500">
-              Dollars Recovered
+              Dollars Recovered (Claimed)
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
               <DollarSign className="h-4 w-4" aria-hidden="true" />
@@ -276,7 +289,7 @@ export function ImpactDashboardWorkspace() {
             ${kpis.revenueRecoveredUsd.toFixed(2)}
           </p>
           <p className="mt-1 text-xs text-stone-500 tabular-nums">
-            Est. Next-Shift Savings ({targetDayLabel}):{" "}
+            Est. Prep Savings ({targetDayLabel}):{" "}
             <span className="font-semibold text-emerald-700">
               ${kpis.forecastSavingsPerShiftUsd.toFixed(2)}/shift
             </span>
@@ -410,7 +423,7 @@ export function ImpactDashboardWorkspace() {
         </section>
       )}
 
-      {/* Honest Empty State vs Recharts Visualizations */}
+      {/* Honest Empty State vs Recharts Visualizations + Model Benchmark */}
       {loading ? (
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="h-80 animate-pulse rounded-xl border border-stone-200 bg-white" />
@@ -449,10 +462,193 @@ export function ImpactDashboardWorkspace() {
           )}
         </section>
       ) : telemetry ? (
-        <ImpactCharts
-          shiftTrend={telemetry.shiftTrend}
-          categoryWaste={telemetry.categoryWaste}
-        />
+        <>
+          <ImpactCharts
+            shiftTrend={telemetry.shiftTrend}
+            categoryWaste={telemetry.categoryWaste}
+            surplusTrendDelta={benchmark?.surplusTrendDelta}
+          />
+
+          {/* Model & Forecast Benchmark (Walk-Forward EWMA vs Naive + CLIP HITL Accuracy) */}
+          {benchmark && (
+            <section
+              aria-labelledby="model-benchmark-heading"
+              className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
+                <div>
+                  <h2
+                    id="model-benchmark-heading"
+                    className="text-base font-semibold text-stone-900"
+                  >
+                    Model &amp; Forecast Benchmark
+                  </h2>
+                  <p className="text-xs text-stone-500">
+                    Walk-forward out-of-sample evaluation (zero data leakage) and
+                    human-verified CLIP Vision accuracy.
+                  </p>
+                </div>
+
+                {benchmark.forecast.evaluatedShifts > 0 && (
+                  <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 tabular-nums">
+                    -{benchmark.forecast.surplusWasteReductionPct}% Surplus
+                    Waste · MAE reduced by{" "}
+                    {benchmark.forecast.maeReductionUnits} units
+                  </span>
+                )}
+              </div>
+
+              <div className="mt-4 grid gap-6 lg:grid-cols-2">
+                {/* Left: Adaptive EWMA vs Naive Static Prep */}
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Activity
+                      className="h-4 w-4 text-emerald-700"
+                      aria-hidden="true"
+                    />
+                    <h3 className="text-sm font-semibold text-stone-900">
+                      Adaptive EWMA vs. Naive Static Prep
+                    </h3>
+                  </div>
+
+                  {benchmark.forecast.evaluatedShifts === 0 ? (
+                    <p className="rounded-lg border border-stone-100 bg-stone-50 p-3 text-xs text-stone-500">
+                      Log at least 2 shifts per item to evaluate walk-forward
+                      MAE and surplus reduction.
+                    </p>
+                  ) : (
+                    <div className="overflow-hidden rounded-lg border border-stone-200">
+                      <table className="w-full text-left text-xs">
+                        <thead className="border-b border-stone-200 bg-stone-50 text-stone-500">
+                          <tr>
+                            <th className="px-3 py-2 font-medium">
+                              Metric ({benchmark.forecast.evaluatedShifts}{" "}
+                              shifts)
+                            </th>
+                            <th className="px-3 py-2 text-right font-medium">
+                              Naive Static
+                            </th>
+                            <th className="px-3 py-2 text-right font-medium">
+                              Adaptive EWMA
+                            </th>
+                            <th className="px-3 py-2 text-right font-medium">
+                              Delta
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-stone-100 tabular-nums">
+                          <tr>
+                            <td className="px-3 py-2.5 font-medium text-stone-700">
+                              Forecast Error (MAE)
+                            </td>
+                            <td className="px-3 py-2.5 text-right text-stone-600">
+                              {benchmark.forecast.naiveMaeUnits} units
+                            </td>
+                            <td className="px-3 py-2.5 text-right font-semibold text-stone-900">
+                              {benchmark.forecast.ewmaMaeUnits} units
+                            </td>
+                            <td className="px-3 py-2.5 text-right font-semibold text-emerald-700">
+                              -{benchmark.forecast.maeReductionPct}%
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="px-3 py-2.5 font-medium text-stone-700">
+                              Simulated Surplus Waste
+                            </td>
+                            <td className="px-3 py-2.5 text-right text-rose-600">
+                              {benchmark.forecast.naiveTotalSurplusUnits} units
+                            </td>
+                            <td className="px-3 py-2.5 text-right font-semibold text-stone-900">
+                              {benchmark.forecast.ewmaTotalSurplusUnits} units
+                            </td>
+                            <td className="px-3 py-2.5 text-right font-semibold text-emerald-700">
+                              -{benchmark.forecast.surplusWasteReductionPct}%
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+
+                {/* Right: CLIP Vision Human-in-the-Loop Accuracy */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Eye
+                        className="h-4 w-4 text-emerald-700"
+                        aria-hidden="true"
+                      />
+                      <h3 className="text-sm font-semibold text-stone-900">
+                        CLIP Vision Human-in-the-Loop Accuracy
+                      </h3>
+                    </div>
+                    {benchmark.vision.hitlAccuracyPct !== null && (
+                      <span className="text-sm font-bold text-emerald-700 tabular-nums">
+                        {benchmark.vision.hitlAccuracyPct}% confirmed
+                      </span>
+                    )}
+                  </div>
+
+                  {benchmark.vision.aiEvaluatedCount === 0 ? (
+                    <p className="rounded-lg border border-stone-100 bg-stone-50 p-3 text-xs text-stone-500">
+                      No AI-classified rescue bundles recorded yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-3 rounded-lg border border-stone-200 bg-stone-50/70 p-3.5">
+                      <div className="flex items-center justify-between text-xs text-stone-600 tabular-nums">
+                        <span>
+                          <strong className="text-stone-900">
+                            {benchmark.vision.aiConfirmedCount}
+                          </strong>{" "}
+                          AI predictions confirmed vs.{" "}
+                          <strong className="text-amber-800">
+                            {benchmark.vision.aiOverriddenCount}
+                          </strong>{" "}
+                          overridden by vendor
+                        </span>
+                        <span className="text-stone-500">
+                          {benchmark.vision.aiEvaluatedCount} AI scans
+                        </span>
+                      </div>
+
+                      {/* Proportional Confirmed vs Overridden Bar */}
+                      <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-stone-200">
+                        <div
+                          className="h-full bg-emerald-700"
+                          style={{
+                            width: `${benchmark.vision.hitlAccuracyPct ?? 0}%`,
+                          }}
+                        />
+                        <div
+                          className="h-full bg-amber-500"
+                          style={{
+                            width: `${100 - (benchmark.vision.hitlAccuracyPct ?? 0)}%`,
+                          }}
+                        />
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500 tabular-nums">
+                        <span>
+                          Avg CLIP confidence:{" "}
+                          <strong className="text-stone-700">
+                            {benchmark.vision.avgConfidencePct}%
+                          </strong>
+                        </span>
+                        <span>
+                          Manual fallback scans:{" "}
+                          <strong className="text-stone-700">
+                            {benchmark.vision.manualFallbackCount}
+                          </strong>
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </section>
+          )}
+        </>
       ) : null}
     </div>
   );

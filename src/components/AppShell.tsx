@@ -7,6 +7,8 @@ import {
   BarChart3,
   Camera,
   ClipboardList,
+  Code2,
+  Cpu,
   UtensilsCrossed,
 } from "lucide-react";
 import { useDataSource } from "./DataSourceContext";
@@ -54,7 +56,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-stone-50 text-stone-900 flex flex-col">
-      {/* Single-Row Sticky Header */}
+      {/* Single-Row Sticky Header + Architecture & Mode Bar */}
       <header className="sticky top-0 z-30 border-b border-stone-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
           {/* Left: Brand Logo */}
@@ -147,12 +149,80 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
         </div>
+
+        {/* Compact Architecture Badge + 1-Click Mode Switcher Sub-Bar */}
+        <div className="border-t border-stone-100 bg-stone-50/90">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-medium text-stone-600">
+              <Cpu className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+              <span>
+                Closed-Loop: Adaptive EWMA + On-Device CLIP Vision AI ($0 API) +
+                QR Rescue
+              </span>
+            </span>
+
+            {!isPilot ? (
+              <div className="flex flex-wrap items-center gap-2 text-stone-500">
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-amber-500"
+                    aria-hidden="true"
+                  />
+                  Viewing 7-day / 14-shift sample data
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setDataSource("pilot_test")}
+                  className="font-semibold text-emerald-700 underline-offset-2 hover:underline cursor-pointer"
+                >
+                  Switch to Real Data
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2 text-stone-500">
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-emerald-600"
+                    aria-hidden="true"
+                  />
+                  Real Pilot Data (isolated from demo)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setDataSource("sample_demo")}
+                  className="font-semibold text-amber-800 underline-offset-2 hover:underline cursor-pointer"
+                >
+                  View Judge Demo
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 md:py-8 md:pb-12">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-8 md:py-8">
         {children}
       </main>
+
+      {/* Compact Judge Footer with GitHub Source Link */}
+      <footer className="border-t border-stone-200 bg-white pb-20 md:pb-0">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-stone-500">
+          <span>
+            ShiftRescue AI · Strict $0 Free-Tier Stack (Next.js + Neon Postgres +
+            On-Device CLIP)
+          </span>
+          <a
+            href="https://github.com/thiendz1130-hub/shift-rescue-ai"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 font-medium text-stone-700 transition hover:text-emerald-700"
+          >
+            <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>View Source on GitHub</span>
+          </a>
+        </div>
+      </footer>
 
       {/* Mobile Bottom Navigation */}
       <nav

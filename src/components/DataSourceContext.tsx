@@ -24,7 +24,7 @@ export function DataSourceProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const [dataSource, setDataSourceState] = useState<DataSource>("pilot_test");
+  const [dataSource, setDataSourceState] = useState<DataSource>("sample_demo");
   // Deterministic SSR initial value; hydrated on client mount
   const [targetDayOfWeek, setTargetDayState] = useState<number>(1);
   const [isHydrated, setIsHydrated] = useState<boolean>(false);

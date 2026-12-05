@@ -171,11 +171,20 @@ export default function RescueBundleClaimPage() {
           </div>
 
           {bundle.status === "claimed" ? (
-            <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-semibold text-emerald-800">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
-              <span>
-                This rescue bundle has been claimed and diverted from waste.
-              </span>
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-semibold text-emerald-800">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+                <span>
+                  This rescue bundle has been claimed and recorded on the Impact
+                  Dashboard.
+                </span>
+              </div>
+              <Link
+                href="/impact"
+                className="flex w-full min-h-[42px] items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-800"
+              >
+                View Updated Impact Dashboard
+              </Link>
             </div>
           ) : (
             <button
@@ -189,7 +198,7 @@ export default function RescueBundleClaimPage() {
               ) : (
                 <PackageCheck className="h-4 w-4" />
               )}
-              <span>Mark Rescue Bundle as Claimed</span>
+              <span>Claim Rescue Bundle</span>
             </button>
           )}
         </article>

@@ -129,6 +129,16 @@ export function VisionRescueWorkspace() {
     void fetchBundles();
   }, [isHydrated, fetchBundles]);
 
+  // Auto-refresh bundle statuses when returning from /rescue/[code]
+  useEffect(() => {
+    if (!isHydrated) return;
+    const onFocus = () => {
+      void fetchBundles();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [isHydrated, fetchBundles]);
+
   const handleCategoryChange = (nextCategory: string) => {
     setConfirmedCategory(nextCategory);
     const defaults = getCategoryDefaults(nextCategory);
@@ -759,7 +769,7 @@ export function VisionRescueWorkspace() {
                 >
                   <span className="flex items-center gap-1.5 text-xs font-semibold">
                     <Tag className="h-3.5 w-3.5" aria-hidden="true" />
-                    70% Off Discount
+                    70% Off Flash Sale
                   </span>
                   <span
                     className={`mt-0.5 text-xs ${
@@ -768,7 +778,7 @@ export function VisionRescueWorkspace() {
                         : "text-stone-500"
                     }`}
                   >
-                    Recover 30% cash fast
+                    Keep 30% vs. $0 trash
                   </span>
                 </button>
 

@@ -1,4 +1,8 @@
 import type { BundleMode, BundleStatus, DataSource } from "@/db/schema";
+import {
+  evaluateModelBenchmark,
+  type ModelEvaluationBenchmark,
+} from "./benchmark";
 import { buildItemForecastSummary } from "./forecast-summary";
 import { calculateCo2PreventedKg, round2, round3 } from "./impact";
 
@@ -33,6 +37,9 @@ export interface TelemetryRescueBundleInput {
   rescuePriceUsd: number;
   bundleMode: BundleMode;
   status: BundleStatus;
+  aiConfidenceScore?: number | null;
+  usedManualFallback?: boolean;
+  wasOverridden?: boolean;
 }
 
 export interface ShiftTrendPoint {
@@ -68,6 +75,7 @@ export interface ImpactTelemetryResult {
     totalShiftsLogged: number;
     totalMenuItems: number;
   };
+  benchmark: ModelEvaluationBenchmark;
   shiftTrend: ShiftTrendPoint[];
   categoryWaste: CategoryWastePoint[];
 }
@@ -92,7 +100,6 @@ export function aggregateImpactTelemetry(params: {
     targetDayOfWeek = (new Date().getDay() + 1) % 7,
   } = params;
 
-  // Defensive in-memory isolation guard in addition to SQL WHERE clauses
   const scopedItems = params.items.filter((i) => i.dataSource === dataSource);
   const scopedLogs = params.shiftLogs.filter((l) => l.dataSource === dataSource);
   const scopedBundles = params.rescueBundles.filter(
@@ -111,12 +118,10 @@ export function aggregateImpactTelemetry(params: {
     availableBundles.reduce((sum, b) => sum + b.estimatedWeightKg, 0)
   );
 
-  // Verified diverted food & CO2 include ONLY claimed bundles
   const totalFoodDivertedKg = claimedFoodDivertedKg;
   const co2PreventedKg = calculateCo2PreventedKg(claimedFoodDivertedKg);
   const pendingCo2Kg = calculateCo2PreventedKg(pendingAvailableKg);
 
-  // Verified recovered revenue includes ONLY claimed 70%-discount bundles
   const revenueRecoveredUsd = round2(
     claimedBundles
       .filter((b) => b.bundleMode === "discount_70")
@@ -132,7 +137,6 @@ export function aggregateImpactTelemetry(params: {
   const rescueBundlesClaimed = claimedBundles.length;
   const rescueBundlesAvailable = availableBundles.length;
 
-  // Compute next-shift forecast dollar loss prevented across active menu items (independent $/shift rate)
   const logsByItem = new Map<
     string,
     Array<{
@@ -165,7 +169,6 @@ export function aggregateImpactTelemetry(params: {
     }, 0)
   );
 
-  // Build Shift-by-Shift Trend (Prepped vs Sold vs Surplus)
   const dateMap = new Map<
     string,
     { preppedQty: number; soldQty: number; surplusQty: number }
@@ -191,7 +194,6 @@ export function aggregateImpactTelemetry(params: {
       surplusQty: totals.surplusQty,
     }));
 
-  // Build Verified Diverted Waste by Food Category (CLAIMED bundles only)
   const categoryMap = new Map<
     string,
     { weightKg: number; bundleCount: number }
@@ -215,6 +217,12 @@ export function aggregateImpactTelemetry(params: {
     }))
     .sort((a, b) => b.weightKg - a.weightKg);
 
+  const benchmark = evaluateModelBenchmark({
+    shiftLogs: scopedLogs,
+    shiftTrend,
+    rescueBundles: scopedBundles,
+  });
+
   return {
     dataSource,
     targetDayOfWeek,
@@ -237,6 +245,7 @@ export function aggregateImpactTelemetry(params: {
       totalShiftsLogged: scopedLogs.length,
       totalMenuItems: scopedItems.length,
     },
+    benchmark,
     shiftTrend,
     categoryWaste,
   };

@@ -87,6 +87,10 @@ export async function GET(request: NextRequest) {
         rescuePriceUsd: Number(b.rescuePriceUsd),
         bundleMode: b.bundleMode,
         status: b.status,
+        aiConfidenceScore:
+          b.aiConfidenceScore !== null ? Number(b.aiConfidenceScore) : null,
+        usedManualFallback: b.usedManualFallback,
+        wasOverridden: b.wasOverridden,
       })),
     });
 

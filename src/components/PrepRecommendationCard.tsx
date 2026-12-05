@@ -4,20 +4,11 @@ import React from "react";
 import { Info, TrendingDown } from "lucide-react";
 import type { ItemForecastSummary } from "@/lib/engine/forecast-summary";
 
-const CONFIDENCE_LABELS: Record<ItemForecastSummary["confidence"], string> = {
-  cold_start: "Cold-Start",
-  low: "Early Baseline",
-  medium: "EWMA (α=0.4)",
-  high: "EWMA Day-Matched",
-};
-
 export function PrepRecommendationCard({
   forecast,
 }: {
   forecast: ItemForecastSummary;
 }) {
-  const tierBadge = CONFIDENCE_LABELS[forecast.confidence];
-
   return (
     <article className="flex flex-col justify-between rounded-xl border border-stone-200 bg-white p-5 shadow-xs">
       <div>
@@ -29,8 +20,8 @@ export function PrepRecommendationCard({
             </h3>
             <p className="text-xs text-stone-500">{forecast.category}</p>
           </div>
-          <span className="inline-flex shrink-0 items-center rounded-md border border-stone-200 bg-stone-50 px-2 py-0.5 text-xs font-medium text-stone-600">
-            {tierBadge}
+          <span className="inline-flex shrink-0 items-center rounded-md border border-stone-200 bg-stone-50 px-2 py-0.5 text-[11px] font-medium text-stone-600 tabular-nums">
+            {forecast.statisticalTier}
           </span>
         </div>
 
@@ -78,8 +69,8 @@ export function PrepRecommendationCard({
         </div>
       </div>
 
-      {/* Compact Muted EWMA Footer */}
-      <p className="mt-4 border-t border-stone-100 pt-3 text-xs leading-relaxed text-stone-500">
+      {/* Compact Muted EWMA & Day-Weight Formula Footer */}
+      <p className="mt-4 border-t border-stone-100 pt-3 text-xs leading-relaxed text-stone-500 tabular-nums">
         {forecast.explanation}
       </p>
     </article>

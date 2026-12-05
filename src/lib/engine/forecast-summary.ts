@@ -34,6 +34,8 @@ export interface ItemForecastSummary {
   confidence: ForecastConfidence;
   statisticalTier: string;
   ewmaDemand: number | null;
+  dayMultiplier: number;
+  dayWeightLabel: string;
   bufferPct: number;
   sampleSize: number;
   usedSameDayFilter: boolean;
@@ -63,13 +65,15 @@ export function buildItemForecastSummary(
       confidence: forecast.confidence,
       statisticalTier: "Cold-Start (0 shifts)",
       ewmaDemand: null,
+      dayMultiplier: forecast.dayMultiplier,
+      dayWeightLabel: forecast.dayWeightLabel,
       bufferPct: 0,
       sampleSize: 0,
       usedSameDayFilter: false,
       baselineAvgPreppedQty: null,
       unitsCut: 0,
       estimatedLossPreventedUsd: 0,
-      explanation: `No completed shifts logged for ${item.name} yet. Log 1 shift to unlock your initial baseline recommendation.`,
+      explanation: `No completed shifts logged for ${item.name} yet. Log 1 shift to unlock your initial baseline recommendation (${forecast.dayWeightLabel}).`,
       rationale: forecast.rationale,
     };
   }
@@ -84,24 +88,30 @@ export function buildItemForecastSummary(
     unitCostUsd: item.unitCostUsd,
   });
 
-  let statisticalTier = "EWMA (α = 0.4) • Recent Shifts";
+  let statisticalTier = `EWMA (α = 0.4) • ${forecast.dayWeightLabel}`;
   if (history.length <= 2) {
     statisticalTier = `Early Baseline (${history.length} shift${history.length === 1 ? "" : "s"})`;
   } else if (forecast.usedSameDayFilter) {
     statisticalTier = `EWMA (α = 0.4) • ${targetDayName} Matched`;
   }
 
-  const tierPrefix =
+  const bufferFactor = (1 + forecast.bufferPct).toFixed(2);
+  const bufferLabel =
+    forecast.bufferPct === 0
+      ? "0% buffer"
+      : `+${Math.round(forecast.bufferPct * 100)}% buffer`;
+
+  const formulaClause =
     history.length <= 2
-      ? `Baseline forecast from ${forecast.sampleSize} shift${forecast.sampleSize === 1 ? "" : "s"}`
+      ? `Baseline forecast (${forecast.ewmaDemand?.toFixed(1)} avg × ${forecast.dayMultiplier.toFixed(2)} [${forecast.dayWeightLabel}] × ${bufferFactor} [${bufferLabel}])`
       : forecast.usedSameDayFilter
-        ? `EWMA (α = 0.4) forecast based on ${forecast.sampleSize} ${targetDayName} shifts`
-        : `EWMA (α = 0.4) forecast based on last ${forecast.sampleSize} shifts`;
+        ? `EWMA (α = 0.4) forecast (${forecast.ewmaDemand?.toFixed(1)} from ${forecast.sampleSize} ${targetDayName} shifts × ${bufferFactor} [${bufferLabel}])`
+        : `EWMA (α = 0.4) forecast (${forecast.ewmaDemand?.toFixed(1)} × ${forecast.dayMultiplier.toFixed(2)} [${forecast.dayWeightLabel}] × ${bufferFactor} [${bufferLabel}])`;
 
   const explanation =
     unitsTrimmed > 0
-      ? `${tierPrefix} — cuts over-prep by ${unitsTrimmed} unit${unitsTrimmed === 1 ? "" : "s"} ($${lossPreventedUsd.toFixed(2)} ingredient loss prevented) vs. your ${avgPrepped}-unit average prep.`
-      : `${tierPrefix} — recommends ${forecast.recommendedQty} units (${Math.round(forecast.bufferPct * 100)}% safety buffer) aligned with your ${avgPrepped}-unit average prep.`;
+      ? `${formulaClause} — cuts over-prep by ${unitsTrimmed} unit${unitsTrimmed === 1 ? "" : "s"} ($${lossPreventedUsd.toFixed(2)} saved/shift vs. ${avgPrepped} avg prep).`
+      : `${formulaClause} — recommends ${forecast.recommendedQty} units aligned with your ${avgPrepped}-unit average prep.`;
 
   return {
     menuItemId: item.id,
@@ -113,6 +123,8 @@ export function buildItemForecastSummary(
     confidence: forecast.confidence,
     statisticalTier,
     ewmaDemand: forecast.ewmaDemand,
+    dayMultiplier: forecast.dayMultiplier,
+    dayWeightLabel: forecast.dayWeightLabel,
     bufferPct: forecast.bufferPct,
     sampleSize: forecast.sampleSize,
     usedSameDayFilter: forecast.usedSameDayFilter,

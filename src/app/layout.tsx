@@ -4,7 +4,7 @@ import { DataSourceProvider } from "@/components/DataSourceContext";
 import { AppShell } from "@/components/AppShell";
 
 export const metadata: Metadata = {
-  title: "ShiftRescue AI (FoodFlow) — Micro-Vendor Food Waste Prevention",
+  title: "ShiftRescue AI — Micro-Vendor Food Waste Prevention",
   description:
     "Closed-loop shift prep forecasting, vision surplus rescue, and impact telemetry for street food trucks and small bakeries.",
 };

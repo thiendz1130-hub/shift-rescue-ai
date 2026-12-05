@@ -1,5 +1,22 @@
 export const EWMA_ALPHA = 0.4;
 
+/**
+ * Empirical micro-vendor (food truck & small bakery) day-of-week demand weights
+ * applied when fewer than 2 historical shifts match the exact target weekday.
+ */
+export const DAY_OF_WEEK_WEIGHTS: Record<
+  number,
+  { multiplier: number; shortTag: string }
+> = {
+  0: { multiplier: 1.06, shortTag: "Sun weekend ×1.06" },
+  1: { multiplier: 0.9, shortTag: "Mon off-peak ×0.90" },
+  2: { multiplier: 0.93, shortTag: "Tue weekday ×0.93" },
+  3: { multiplier: 1.0, shortTag: "Wed mid-week ×1.00" },
+  4: { multiplier: 1.02, shortTag: "Thu pre-weekend ×1.02" },
+  5: { multiplier: 1.12, shortTag: "Fri rush ×1.12" },
+  6: { multiplier: 1.15, shortTag: "Sat peak ×1.15" },
+};
+
 export type ForecastConfidence = "cold_start" | "low" | "medium" | "high";
 
 export interface ShiftHistoryEntry {
@@ -13,6 +30,8 @@ export interface ForecastResult {
   recommendedQty: number | null;
   confidence: ForecastConfidence;
   ewmaDemand: number | null;
+  dayMultiplier: number;
+  dayWeightLabel: string;
   bufferPct: number;
   usedSameDayFilter: boolean;
   sampleSize: number;
@@ -20,13 +39,23 @@ export interface ForecastResult {
 }
 
 function assertValidShiftEntry(entry: ShiftHistoryEntry): void {
-  if (!Number.isInteger(entry.dayOfWeek) || entry.dayOfWeek < 0 || entry.dayOfWeek > 6) {
-    throw new RangeError(`dayOfWeek must be an integer 0..6, got ${entry.dayOfWeek}`);
+  if (
+    !Number.isInteger(entry.dayOfWeek) ||
+    entry.dayOfWeek < 0 ||
+    entry.dayOfWeek > 6
+  ) {
+    throw new RangeError(
+      `dayOfWeek must be an integer 0..6, got ${entry.dayOfWeek}`
+    );
   }
   if (!Number.isFinite(entry.preppedQty) || entry.preppedQty <= 0) {
     throw new RangeError(`preppedQty must be > 0, got ${entry.preppedQty}`);
   }
-  if (!Number.isFinite(entry.soldQty) || entry.soldQty < 0 || entry.soldQty > entry.preppedQty) {
+  if (
+    !Number.isFinite(entry.soldQty) ||
+    entry.soldQty < 0 ||
+    entry.soldQty > entry.preppedQty
+  ) {
     throw new RangeError(
       `soldQty must be between 0 and preppedQty (${entry.preppedQty}), got ${entry.soldQty}`
     );
@@ -34,19 +63,26 @@ function assertValidShiftEntry(entry: ShiftHistoryEntry): void {
 }
 
 /**
- * Deterministic next-shift prep forecaster with cold-start handling and EWMA (alpha = 0.4).
+ * Deterministic next-shift prep forecaster with cold-start handling,
+ * EWMA (alpha = 0.4), same-weekday filtering, and day-of-week demand weights.
  *
  * Tiers:
  * - 0 shifts: returns cold_start (null recommendedQty).
- * - 1-2 shifts: conservative average sold + 5% buffer (low confidence).
- * - 3+ shifts: prioritizes matching dayOfWeek (>= 2 matching shifts), applies EWMA (alpha=0.4)
- *   and an adaptive safety buffer based on waste rate (>15% -> 0%) and recent stockouts (+8%).
+ * - 1-2 shifts: average sold * day-of-week weight * 1.05 buffer (low confidence).
+ * - 3+ shifts:
+ *   - If >= 2 shifts match targetDayOfWeek: runs EWMA directly on same-weekday shifts (dayMultiplier = 1.00).
+ *   - Otherwise: runs EWMA across recent shifts and scales by DAY_OF_WEEK_WEIGHTS[targetDayOfWeek].
+ *   - Applies adaptive safety buffer (>15% waste -> 0%, recent stockout -> +8%, standard -> +4%).
  */
 export function calculateNextShiftPrep(
   history: readonly ShiftHistoryEntry[],
   targetDayOfWeek: number
 ): ForecastResult {
-  if (!Number.isInteger(targetDayOfWeek) || targetDayOfWeek < 0 || targetDayOfWeek > 6) {
+  if (
+    !Number.isInteger(targetDayOfWeek) ||
+    targetDayOfWeek < 0 ||
+    targetDayOfWeek > 6
+  ) {
     throw new RangeError(
       `targetDayOfWeek must be an integer 0..6, got ${targetDayOfWeek}`
     );
@@ -56,11 +92,18 @@ export function calculateNextShiftPrep(
     assertValidShiftEntry(entry);
   }
 
+  const daySpec = DAY_OF_WEEK_WEIGHTS[targetDayOfWeek] ?? {
+    multiplier: 1.0,
+    shortTag: "Weekday ×1.00",
+  };
+
   if (history.length === 0) {
     return {
       recommendedQty: null,
       confidence: "cold_start",
       ewmaDemand: null,
+      dayMultiplier: daySpec.multiplier,
+      dayWeightLabel: daySpec.shortTag,
       bufferPct: 0,
       usedSameDayFilter: false,
       sampleSize: 0,
@@ -76,18 +119,29 @@ export function calculateNextShiftPrep(
   if (sorted.length <= 2) {
     const avgSold =
       sorted.reduce((sum, s) => sum + s.soldQty, 0) / sorted.length;
+    const allMatchTargetDay = sorted.every(
+      (s) => s.dayOfWeek === targetDayOfWeek
+    );
+    const dayMultiplier = allMatchTargetDay ? 1.0 : daySpec.multiplier;
+    const dayWeightLabel = allMatchTargetDay
+      ? "same-day ×1.00"
+      : daySpec.shortTag;
     const bufferPct = 0.05;
     const recommendedQty =
-      avgSold === 0 ? 0 : Math.max(1, Math.round(avgSold * (1 + bufferPct)));
+      avgSold === 0
+        ? 0
+        : Math.max(1, Math.round(avgSold * dayMultiplier * (1 + bufferPct)));
 
     return {
       recommendedQty,
       confidence: "low",
       ewmaDemand: Math.round(avgSold * 100) / 100,
+      dayMultiplier,
+      dayWeightLabel,
       bufferPct,
-      usedSameDayFilter: false,
+      usedSameDayFilter: allMatchTargetDay,
       sampleSize: sorted.length,
-      rationale: `Early baseline from ${sorted.length} shift(s): average ${avgSold.toFixed(1)} sold + 5% buffer. Log ${3 - sorted.length} more shift(s) for EWMA tuning.`,
+      rationale: `Early baseline (${sorted.length} shift${sorted.length === 1 ? "" : "s"}): avg ${avgSold.toFixed(1)} × ${dayMultiplier.toFixed(2)} (${dayWeightLabel}) × 1.05 (+5% buffer) = ${recommendedQty} units.`,
     };
   }
 
@@ -113,33 +167,38 @@ export function calculateNextShiftPrep(
   );
 
   let bufferPct = 0.04;
-  let bufferReason = "+4% standard safety buffer";
+  let bufferReason = "+4% safety buffer";
   if (avgWasteRate > 0.15) {
     bufferPct = 0;
-    bufferReason = "0% buffer to trim >15% surplus rate";
+    bufferReason = "0% buffer (trim >15% surplus)";
   } else if (hadRecentStockout) {
     bufferPct = 0.08;
-    bufferReason = "+8% buffer after recent sell-out";
+    bufferReason = "+8% sell-out buffer";
   }
+
+  const dayMultiplier = usedSameDayFilter ? 1.0 : daySpec.multiplier;
+  const dayWeightLabel = usedSameDayFilter
+    ? `${series.length} same-day shifts ×1.00`
+    : daySpec.shortTag;
 
   const roundedEwma = Math.round(ewma * 100) / 100;
   const recommendedQty =
-    ewma === 0 ? 0 : Math.max(1, Math.round(ewma * (1 + bufferPct)));
+    ewma === 0
+      ? 0
+      : Math.max(1, Math.round(ewma * dayMultiplier * (1 + bufferPct)));
 
   const confidence: ForecastConfidence =
     usedSameDayFilter && series.length >= 3 ? "high" : "medium";
-
-  const scopeLabel = usedSameDayFilter
-    ? `${series.length} matching day-of-week shifts`
-    : `${series.length} recent shifts`;
 
   return {
     recommendedQty,
     confidence,
     ewmaDemand: roundedEwma,
+    dayMultiplier,
+    dayWeightLabel,
     bufferPct,
     usedSameDayFilter,
     sampleSize: series.length,
-    rationale: `EWMA demand ${roundedEwma.toFixed(1)} from ${scopeLabel} with ${bufferReason}.`,
+    rationale: `EWMA(α=0.4) ${roundedEwma.toFixed(1)} × ${dayMultiplier.toFixed(2)} (${dayWeightLabel}) × ${(1 + bufferPct).toFixed(2)} (${bufferReason}) = ${recommendedQty} units.`,
   };
 }

@@ -14,6 +14,8 @@ export type VisionPipelineStatus =
 export interface VisionStatusUpdate {
   status: VisionPipelineStatus;
   progress?: number;
+  loadedMb?: number;
+  totalMb?: number;
   message: string;
 }
 
@@ -113,6 +115,8 @@ export async function classifyTrayImage(
         type?: string;
         status?: VisionPipelineStatus;
         progress?: number;
+        loadedMb?: number;
+        totalMb?: number;
         message?: string;
         modelId?: string;
         latencyMs?: number;
@@ -124,6 +128,8 @@ export async function classifyTrayImage(
         onStatus?.({
           status: payload.status ?? "loading_model",
           progress: payload.progress,
+          loadedMb: payload.loadedMb,
+          totalMb: payload.totalMb,
           message: payload.message ?? "Processing...",
         });
         return;

@@ -14,6 +14,7 @@ import {
 import { useDataSource } from "./DataSourceContext";
 import { PrepRecommendationCard } from "./PrepRecommendationCard";
 import { calculateShiftLossMetrics } from "@/lib/engine/impact";
+import { VISION_CATEGORIES } from "@/lib/vision/categories";
 import type { ItemForecastSummary } from "@/lib/engine/forecast-summary";
 import type { ShiftType } from "@/db/schema";
 
@@ -51,17 +52,6 @@ interface ShiftLogDto {
   };
 }
 
-const VENDOR_CATEGORIES = [
-  "Pastries & Croissants",
-  "Bread & Bakery Loaves",
-  "Tacos, Burritos & Street Food",
-  "Empanadas & Fried Snacks",
-  "Sandwiches, Wraps & Burgers",
-  "Rice & Noodle Bowls",
-  "Pizza & Flatbreads",
-  "Salads & Fresh Bowls",
-] as const;
-
 const DAY_OPTIONS = [
   { value: 0, label: "Sunday" },
   { value: 1, label: "Monday" },
@@ -96,7 +86,8 @@ function getDayOfWeekFromIso(isoDate: string): number {
 }
 
 export function ShiftPrepWorkspace() {
-  const { dataSource, isHydrated } = useDataSource();
+  const { dataSource, isHydrated, targetDayOfWeek, setTargetDayOfWeek } =
+    useDataSource();
   const requestSeqRef = useRef(0);
 
   // Remote Data State
@@ -104,10 +95,6 @@ export function ShiftPrepWorkspace() {
   const [shiftLogs, setShiftLogs] = useState<ShiftLogDto[]>([]);
   const [forecasts, setForecasts] = useState<ItemForecastSummary[]>([]);
   const [totalSavingsUsd, setTotalSavingsUsd] = useState<number>(0);
-
-  // Initialize deterministic SSR defaults; hydrate local timezone dates in useEffect
-  const [targetDayOfWeek, setTargetDayOfWeek] = useState<number>(1);
-  const [datesInitialized, setDatesInitialized] = useState<boolean>(false);
 
   // Loading & Error States
   const [loading, setLoading] = useState<boolean>(true);
@@ -120,9 +107,11 @@ export function ShiftPrepWorkspace() {
     text: string;
   } | null>(null);
 
-  // Quick-Add Menu Item Form State
+  // Quick-Add Menu Item Form State (unified with VISION_CATEGORIES)
   const [itemName, setItemName] = useState("");
-  const [itemCategory, setItemCategory] = useState<string>(VENDOR_CATEGORIES[0]);
+  const [itemCategory, setItemCategory] = useState<string>(
+    VISION_CATEGORIES[0].label
+  );
   const [itemCostUsd, setItemCostUsd] = useState("1.25");
   const [itemPriceUsd, setItemPriceUsd] = useState("4.50");
   const [itemWeightKg, setItemWeightKg] = useState("0.18");
@@ -138,9 +127,7 @@ export function ShiftPrepWorkspace() {
   const [submittingShift, setSubmittingShift] = useState(false);
 
   useEffect(() => {
-    setTargetDayOfWeek((new Date().getDay() + 1) % 7);
     setShiftDate(getLocalTodayIso());
-    setDatesInitialized(true);
   }, []);
 
   const fetchAllData = useCallback(async () => {
@@ -227,11 +214,11 @@ export function ShiftPrepWorkspace() {
   }, [dataSource, targetDayOfWeek]);
 
   useEffect(() => {
-    if (!isHydrated || !datesInitialized) {
+    if (!isHydrated) {
       return;
     }
     void fetchAllData();
-  }, [isHydrated, datesInitialized, fetchAllData]);
+  }, [isHydrated, fetchAllData]);
 
   const selectedItem = useMemo(
     () => menuItems.find((i) => i.id === selectedMenuItemId) ?? null,
@@ -597,9 +584,9 @@ export function ShiftPrepWorkspace() {
                 onChange={(e) => setItemCategory(e.target.value)}
                 className="mt-1 w-full min-h-[42px] rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 focus:border-emerald-700 focus:outline-none"
               >
-                {VENDOR_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
+                {VISION_CATEGORIES.map((cat) => (
+                  <option key={cat.id} value={cat.label}>
+                    {cat.label}
                   </option>
                 ))}
               </select>

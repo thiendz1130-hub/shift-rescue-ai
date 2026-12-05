@@ -66,14 +66,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <UtensilsCrossed className="h-4 w-4" aria-hidden="true" />
             </div>
             <div className="leading-tight">
-              <div className="flex items-center gap-1.5">
-                <span className="text-sm font-bold tracking-tight text-stone-900 sm:text-base">
-                  ShiftRescue AI
-                </span>
-                <span className="hidden rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 text-[10px] font-medium text-stone-500 lg:inline-block">
-                  FoodFlow
-                </span>
-              </div>
+              <span className="text-sm font-bold tracking-tight text-stone-900 sm:text-base">
+                ShiftRescue AI
+              </span>
               <p className="hidden text-xs text-stone-500 sm:block">
                 Closed-Loop Waste Prevention
               </p>

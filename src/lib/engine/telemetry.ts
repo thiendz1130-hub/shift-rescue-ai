@@ -51,16 +51,20 @@ export interface CategoryWastePoint {
 
 export interface ImpactTelemetryResult {
   dataSource: DataSource;
+  targetDayOfWeek: number;
   isEmpty: boolean;
   kpis: {
     totalFoodDivertedKg: number;
     claimedFoodDivertedKg: number;
+    pendingAvailableKg: number;
     co2PreventedKg: number;
+    pendingCo2Kg: number;
     revenueRecoveredUsd: number;
+    pendingRevenueUsd: number;
     forecastSavingsPerShiftUsd: number;
-    totalDollarsSavedAndRecoveredUsd: number;
     rescueBundlesTotal: number;
     rescueBundlesClaimed: number;
+    rescueBundlesAvailable: number;
     totalShiftsLogged: number;
     totalMenuItems: number;
   };
@@ -70,8 +74,11 @@ export interface ImpactTelemetryResult {
 
 /**
  * Pure deterministic impact telemetry aggregator.
- * Enforces strict data_source isolation so sample_demo and pilot_test records
- * can never mix in KPIs or chart series.
+ * Honest Telemetry Rules:
+ * 1. Enforces strict data_source isolation (sample_demo vs pilot_test).
+ * 2. Counts ONLY `claimed` bundles in verified Food Diverted (kg), CO2 Prevented (kg),
+ *    Dollars Recovered ($), and Category Waste charts; tracks `available` bundles separately as pending.
+ * 3. Never adds cumulative recovered cash ($) together with per-shift forecast savings ($/shift).
  */
 export function aggregateImpactTelemetry(params: {
   dataSource: DataSource;
@@ -92,28 +99,40 @@ export function aggregateImpactTelemetry(params: {
     (b) => b.dataSource === dataSource
   );
 
-  const totalFoodDivertedKg = round3(
-    scopedBundles.reduce((sum, b) => sum + b.estimatedWeightKg, 0)
+  const claimedBundles = scopedBundles.filter((b) => b.status === "claimed");
+  const availableBundles = scopedBundles.filter(
+    (b) => b.status === "available"
   );
-  const claimedFoodDivertedKg = round3(
-    scopedBundles
-      .filter((b) => b.status === "claimed")
-      .reduce((sum, b) => sum + b.estimatedWeightKg, 0)
-  );
-  const co2PreventedKg = calculateCo2PreventedKg(totalFoodDivertedKg);
 
+  const claimedFoodDivertedKg = round3(
+    claimedBundles.reduce((sum, b) => sum + b.estimatedWeightKg, 0)
+  );
+  const pendingAvailableKg = round3(
+    availableBundles.reduce((sum, b) => sum + b.estimatedWeightKg, 0)
+  );
+
+  // Verified diverted food & CO2 include ONLY claimed bundles
+  const totalFoodDivertedKg = claimedFoodDivertedKg;
+  const co2PreventedKg = calculateCo2PreventedKg(claimedFoodDivertedKg);
+  const pendingCo2Kg = calculateCo2PreventedKg(pendingAvailableKg);
+
+  // Verified recovered revenue includes ONLY claimed 70%-discount bundles
   const revenueRecoveredUsd = round2(
-    scopedBundles
+    claimedBundles
+      .filter((b) => b.bundleMode === "discount_70")
+      .reduce((sum, b) => sum + b.rescuePriceUsd, 0)
+  );
+  const pendingRevenueUsd = round2(
+    availableBundles
       .filter((b) => b.bundleMode === "discount_70")
       .reduce((sum, b) => sum + b.rescuePriceUsd, 0)
   );
 
   const rescueBundlesTotal = scopedBundles.length;
-  const rescueBundlesClaimed = scopedBundles.filter(
-    (b) => b.status === "claimed"
-  ).length;
+  const rescueBundlesClaimed = claimedBundles.length;
+  const rescueBundlesAvailable = availableBundles.length;
 
-  // Compute next-shift forecast dollar loss prevented across active menu items
+  // Compute next-shift forecast dollar loss prevented across active menu items (independent $/shift rate)
   const logsByItem = new Map<
     string,
     Array<{
@@ -146,10 +165,6 @@ export function aggregateImpactTelemetry(params: {
     }, 0)
   );
 
-  const totalDollarsSavedAndRecoveredUsd = round2(
-    revenueRecoveredUsd + forecastSavingsPerShiftUsd
-  );
-
   // Build Shift-by-Shift Trend (Prepped vs Sold vs Surplus)
   const dateMap = new Map<
     string,
@@ -176,12 +191,12 @@ export function aggregateImpactTelemetry(params: {
       surplusQty: totals.surplusQty,
     }));
 
-  // Build Diverted Waste by Food Category
+  // Build Verified Diverted Waste by Food Category (CLAIMED bundles only)
   const categoryMap = new Map<
     string,
     { weightKg: number; bundleCount: number }
   >();
-  for (const bundle of scopedBundles) {
+  for (const bundle of claimedBundles) {
     const existing = categoryMap.get(bundle.confirmedCategory) ?? {
       weightKg: 0,
       bundleCount: 0,
@@ -202,6 +217,7 @@ export function aggregateImpactTelemetry(params: {
 
   return {
     dataSource,
+    targetDayOfWeek,
     isEmpty:
       scopedItems.length === 0 &&
       scopedLogs.length === 0 &&
@@ -209,12 +225,15 @@ export function aggregateImpactTelemetry(params: {
     kpis: {
       totalFoodDivertedKg,
       claimedFoodDivertedKg,
+      pendingAvailableKg,
       co2PreventedKg,
+      pendingCo2Kg,
       revenueRecoveredUsd,
+      pendingRevenueUsd,
       forecastSavingsPerShiftUsd,
-      totalDollarsSavedAndRecoveredUsd,
       rescueBundlesTotal,
       rescueBundlesClaimed,
+      rescueBundlesAvailable,
       totalShiftsLogged: scopedLogs.length,
       totalMenuItems: scopedItems.length,
     },

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   calculateNextShiftPrep,
+  DAY_OF_WEEK_WEIGHTS,
   EWMA_ALPHA,
   type ShiftHistoryEntry,
 } from "@/lib/engine/forecast";
@@ -11,38 +12,70 @@ describe("calculateNextShiftPrep", () => {
     expect(result.recommendedQty).toBeNull();
     expect(result.confidence).toBe("cold_start");
     expect(result.ewmaDemand).toBeNull();
+    expect(result.dayMultiplier).toBe(DAY_OF_WEEK_WEIGHTS[5].multiplier);
     expect(result.sampleSize).toBe(0);
     expect(result.rationale).toContain("Cold start");
   });
 
-  it("uses conservative 5% buffered average for 1-2 shifts (low confidence)", () => {
+  it("uses conservative 5% buffered average with day-of-week weight for 1-2 shifts", () => {
     const history: ShiftHistoryEntry[] = [
       { shiftDate: "2026-11-20", dayOfWeek: 5, preppedQty: 50, soldQty: 40 },
     ];
+    // Target Friday matches historical Friday -> same-day ×1.00
     const oneShift = calculateNextShiftPrep(history, 5);
     expect(oneShift.confidence).toBe("low");
-    expect(oneShift.recommendedQty).toBe(42); // round(40 * 1.05) = 42
+    expect(oneShift.recommendedQty).toBe(42); // round(40 * 1.00 * 1.05) = 42
     expect(oneShift.bufferPct).toBe(0.05);
 
-    const twoShifts = calculateNextShiftPrep(
+    // Mixed 2 shifts (Fri + Sat) -> target Wednesday (×1.00) vs target Friday (×1.12)
+    const twoShiftsWed = calculateNextShiftPrep(
+      [
+        ...history,
+        { shiftDate: "2026-11-21", dayOfWeek: 6, preppedQty: 50, soldQty: 44 },
+      ],
+      3
+    );
+    expect(twoShiftsWed.confidence).toBe("low");
+    expect(twoShiftsWed.ewmaDemand).toBe(42);
+    expect(twoShiftsWed.recommendedQty).toBe(44); // round(42 * 1.00 * 1.05) = 44
+
+    const twoShiftsFri = calculateNextShiftPrep(
       [
         ...history,
         { shiftDate: "2026-11-21", dayOfWeek: 6, preppedQty: 50, soldQty: 44 },
       ],
       5
     );
-    expect(twoShifts.confidence).toBe("low");
-    expect(twoShifts.ewmaDemand).toBe(42);
-    expect(twoShifts.recommendedQty).toBe(44); // round(42 * 1.05) = 44
+    expect(twoShiftsFri.recommendedQty).toBe(49); // round(42 * 1.12 * 1.05) = 49
+  });
+
+  it("applies day-of-week multipliers across Mon..Sat when <2 shifts match target day", () => {
+    // 7 consecutive days (1 shift per weekday)
+    const weekHistory: ShiftHistoryEntry[] = [
+      { shiftDate: "2026-11-25", dayOfWeek: 3, preppedQty: 60, soldQty: 41 },
+      { shiftDate: "2026-11-26", dayOfWeek: 4, preppedQty: 58, soldQty: 42 },
+      { shiftDate: "2026-11-27", dayOfWeek: 5, preppedQty: 54, soldQty: 44 },
+      { shiftDate: "2026-11-28", dayOfWeek: 6, preppedQty: 48, soldQty: 43 },
+      { shiftDate: "2026-11-29", dayOfWeek: 0, preppedQty: 46, soldQty: 42 },
+      { shiftDate: "2026-11-30", dayOfWeek: 1, preppedQty: 45, soldQty: 42 },
+      { shiftDate: "2026-12-01", dayOfWeek: 2, preppedQty: 44, soldQty: 42 },
+    ];
+
+    const mon = calculateNextShiftPrep(weekHistory, 1);
+    const wed = calculateNextShiftPrep(weekHistory, 3);
+    const fri = calculateNextShiftPrep(weekHistory, 5);
+    const sat = calculateNextShiftPrep(weekHistory, 6);
+
+    expect(mon.usedSameDayFilter).toBe(false);
+    expect(mon.recommendedQty).toBeLessThan(wed.recommendedQty!);
+    expect(wed.recommendedQty).toBeLessThan(fri.recommendedQty!);
+    expect(fri.recommendedQty).toBeLessThan(sat.recommendedQty!);
+    expect(fri.rationale).toContain("Fri rush ×1.12");
   });
 
   it("computes exact EWMA (alpha = 0.4) with same-day-of-week filtering for 3+ shifts", () => {
     expect(EWMA_ALPHA).toBe(0.4);
 
-    // 3 Fridays (dayOfWeek=5): sold = 30, 40, 50; plus an unrelated Tuesday
-    // EWMA: s0=30 -> s1=0.4*40 + 0.6*30 = 34 -> s2=0.4*50 + 0.6*34 = 40.4
-    // Surplus rates: 2/32, 2/42, 2/52 => all low waste (<15%), no stockout => +4% buffer
-    // round(40.4 * 1.04) = round(42.016) = 42
     const history: ShiftHistoryEntry[] = [
       { shiftDate: "2026-11-10", dayOfWeek: 2, preppedQty: 25, soldQty: 20 },
       { shiftDate: "2026-11-06", dayOfWeek: 5, preppedQty: 32, soldQty: 30 },
@@ -52,6 +85,7 @@ describe("calculateNextShiftPrep", () => {
 
     const result = calculateNextShiftPrep(history, 5);
     expect(result.usedSameDayFilter).toBe(true);
+    expect(result.dayMultiplier).toBe(1.0);
     expect(result.confidence).toBe("high");
     expect(result.sampleSize).toBe(3);
     expect(result.ewmaDemand).toBe(40.4);
@@ -81,7 +115,6 @@ describe("calculateNextShiftPrep", () => {
 
     const result = calculateNextShiftPrep(history, 5);
     expect(result.bufferPct).toBe(0.08);
-    // EWMA: 38 -> 0.4*40+0.6*38=38.8 -> 0.4*40+0.6*38.8=39.28; round(39.28 * 1.08) = 42
     expect(result.recommendedQty).toBe(42);
   });
 

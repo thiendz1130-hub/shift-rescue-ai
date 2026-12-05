@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { aggregateImpactTelemetry } from "@/lib/engine/telemetry";
+import { buildItemForecastSummary } from "@/lib/engine/forecast-summary";
 import { buildSampleDemoDataset, SAMPLE_DEMO_SOURCE } from "@/db/seed";
 import { GET as getImpact } from "@/app/api/impact/route";
 import { POST as postDemoSeed } from "@/app/api/demo/seed/route";
 import { DELETE as deleteDemoReset } from "@/app/api/demo/reset/route";
 
-describe("aggregateImpactTelemetry & strict data_source isolation", () => {
+describe("aggregateImpactTelemetry — strict CLAIMED-only Honest Telemetry & isolation", () => {
   const demoItem = {
     id: "11111111-1111-4111-8111-111111111111",
     dataSource: "sample_demo" as const,
@@ -27,7 +28,7 @@ describe("aggregateImpactTelemetry & strict data_source isolation", () => {
     defaultUnitWeightKg: 0.16,
   };
 
-  it("computes accurate KPIs, chronological shift trend, and category waste", () => {
+  it("counts ONLY claimed bundles in Food Diverted, CO2, Revenue, and Category Waste", () => {
     const result = aggregateImpactTelemetry({
       dataSource: "sample_demo",
       targetDayOfWeek: 5,
@@ -79,25 +80,29 @@ describe("aggregateImpactTelemetry & strict data_source isolation", () => {
         {
           id: "b2",
           dataSource: "sample_demo",
-          confirmedCategory: "Tacos & Burgers",
-          estimatedWeightKg: 1.2,
-          co2PreventedKg: 3.0,
+          confirmedCategory: "Salads & Fresh Produce",
+          estimatedWeightKg: 1.4,
+          co2PreventedKg: 3.5,
           originalValueUsd: 20,
-          rescuePriceUsd: 0,
-          bundleMode: "donation",
-          status: "available",
+          rescuePriceUsd: 6,
+          bundleMode: "discount_70",
+          status: "available", // Must NOT be counted in verified claimed metrics
         },
       ],
     });
 
     expect(result.isEmpty).toBe(false);
-    expect(result.kpis.totalFoodDivertedKg).toBe(3.2);
     expect(result.kpis.claimedFoodDivertedKg).toBe(2.0);
-    expect(result.kpis.co2PreventedKg).toBe(8.0); // 3.2 * 2.5
-    expect(result.kpis.revenueRecoveredUsd).toBe(9.0);
+    expect(result.kpis.totalFoodDivertedKg).toBe(2.0);
+    expect(result.kpis.pendingAvailableKg).toBe(1.4);
+    expect(result.kpis.co2PreventedKg).toBe(5.0); // 2.0 * 2.5 (claimed only)
+    expect(result.kpis.pendingCo2Kg).toBe(3.5);
+    expect(result.kpis.revenueRecoveredUsd).toBe(9.0); // $9 claimed only ($6 available excluded)
+    expect(result.kpis.pendingRevenueUsd).toBe(6.0);
     expect(result.kpis.forecastSavingsPerShiftUsd).toBeGreaterThan(0);
     expect(result.kpis.rescueBundlesTotal).toBe(2);
     expect(result.kpis.rescueBundlesClaimed).toBe(1);
+    expect(result.kpis.rescueBundlesAvailable).toBe(1);
 
     // Chronological ascending order
     expect(result.shiftTrend.map((p) => p.shiftDate)).toEqual([
@@ -106,13 +111,88 @@ describe("aggregateImpactTelemetry & strict data_source isolation", () => {
       "2026-11-28",
     ]);
 
-    // Sorted descending by weightKg
-    expect(result.categoryWaste[0]).toEqual({
-      category: "Pastries & Bread",
-      weightKg: 2.0,
-      co2PreventedKg: 5.0,
-      bundleCount: 1,
-    });
+    // Category waste contains ONLY claimed bundles
+    expect(result.categoryWaste).toEqual([
+      {
+        category: "Pastries & Bread",
+        weightKg: 2.0,
+        co2PreventedKg: 5.0,
+        bundleCount: 1,
+      },
+    ]);
+  });
+
+  it("reconciles 100% of Judge Demo numbers across Shift Prep, Vision Rescue, and Impact tabs", () => {
+    const dataset = buildSampleDemoDataset();
+    const items = dataset.menuItems.map((m, idx) => ({
+      id: `00000000-0000-4000-8000-00000000000${idx + 1}`,
+      dataSource: m.dataSource,
+      name: m.name,
+      category: m.category,
+      unitCostUsd: Number(m.unitCostUsd),
+      unitPriceUsd: Number(m.unitPriceUsd),
+      defaultUnitWeightKg: Number(m.defaultUnitWeightKg),
+    }));
+    const itemIdByKey = new Map(
+      dataset.menuItems.map((m, idx) => [m.key, items[idx].id])
+    );
+
+    const logs = dataset.shifts.map((s, idx) => ({
+      id: `s-${idx}`,
+      dataSource: s.dataSource,
+      menuItemId: itemIdByKey.get(s.itemKey)!,
+      shiftDate: s.shiftDate,
+      dayOfWeek: s.dayOfWeek,
+      preppedQty: s.preppedQty,
+      soldQty: s.soldQty,
+      surplusQty: s.preppedQty - s.soldQty,
+    }));
+
+    const bundles = dataset.rescueBundles.map((b, idx) => ({
+      id: `b-${idx}`,
+      dataSource: b.dataSource,
+      confirmedCategory: b.confirmedCategory,
+      estimatedWeightKg: Number(b.estimatedWeightKg),
+      co2PreventedKg: Number(b.co2PreventedKg),
+      originalValueUsd: Number(b.originalValueUsd),
+      rescuePriceUsd: Number(b.rescuePriceUsd),
+      bundleMode: b.bundleMode,
+      status: b.status,
+    }));
+
+    for (const targetDay of [0, 1, 3, 5, 6]) {
+      const impact = aggregateImpactTelemetry({
+        dataSource: "sample_demo",
+        targetDayOfWeek: targetDay,
+        items,
+        shiftLogs: logs,
+        rescueBundles: bundles,
+      });
+
+      const prepForecastSavings = Number(
+        items
+          .reduce((sum, item) => {
+            const itemHistory = logs.filter((l) => l.menuItemId === item.id);
+            const summary = buildItemForecastSummary(
+              item,
+              itemHistory,
+              targetDay
+            );
+            return sum + summary.estimatedLossPreventedUsd;
+          }, 0)
+          .toFixed(2)
+      );
+
+      // Exact reconciliation across all 3 tabs:
+      expect(impact.kpis.claimedFoodDivertedKg).toBe(6.6); // 2.1 + 2.7 + 1.8 claimed
+      expect(impact.kpis.pendingAvailableKg).toBe(1.4); // SR-DEMO04 available
+      expect(impact.kpis.co2PreventedKg).toBe(16.5); // 6.6 * 2.5
+      expect(impact.kpis.revenueRecoveredUsd).toBe(19.2); // $8.40 + $10.80 claimed ($0 donation, $6 available excluded)
+      expect(impact.kpis.rescueBundlesClaimed).toBe(3);
+      expect(impact.kpis.rescueBundlesTotal).toBe(4);
+      expect(impact.kpis.totalShiftsLogged).toBe(14);
+      expect(impact.kpis.forecastSavingsPerShiftUsd).toBe(prepForecastSavings);
+    }
   });
 
   it("strictly isolates pilot_test from sample_demo records", () => {
@@ -142,7 +222,6 @@ describe("aggregateImpactTelemetry & strict data_source isolation", () => {
       },
     ];
 
-    // Querying pilot_test when only sample_demo has data MUST return an honest empty state
     const pilotView = aggregateImpactTelemetry({
       dataSource: "pilot_test",
       items: [demoItem],
@@ -157,7 +236,6 @@ describe("aggregateImpactTelemetry & strict data_source isolation", () => {
     expect(pilotView.shiftTrend).toHaveLength(0);
     expect(pilotView.categoryWaste).toHaveLength(0);
 
-    // Adding a single real pilot record must never include sample_demo weights
     const pilotWithOneBundle = aggregateImpactTelemetry({
       dataSource: "pilot_test",
       items: [demoItem, pilotItem],

@@ -1,20 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
 import { asc, eq } from "drizzle-orm";
+import { z } from "zod";
 import { getDb, menuItems, rescueBundles, shiftLogs } from "@/db";
 import { aggregateImpactTelemetry } from "@/lib/engine/telemetry";
-import { dataSourceQuerySchema } from "@/lib/validation/schemas";
+import { dataSourceSchema } from "@/lib/validation/schemas";
 import {
   handleApiError,
   isDatabaseConfigured,
   jsonDbNotConfigured,
 } from "@/lib/api-utils";
 
+const impactQuerySchema = z.object({
+  dataSource: dataSourceSchema.default("pilot_test"),
+  targetDayOfWeek: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(6)
+    .default((new Date().getDay() + 1) % 7),
+});
+
 export async function GET(request: NextRequest) {
   try {
     const rawDataSource =
       request.nextUrl.searchParams.get("dataSource") ?? undefined;
-    const { dataSource } = dataSourceQuerySchema.parse({
+    const rawTargetDay =
+      request.nextUrl.searchParams.get("targetDayOfWeek") ?? undefined;
+    const { dataSource, targetDayOfWeek } = impactQuerySchema.parse({
       dataSource: rawDataSource,
+      targetDayOfWeek: rawTargetDay,
     });
 
     if (!isDatabaseConfigured()) {
@@ -43,6 +57,7 @@ export async function GET(request: NextRequest) {
 
     const telemetry = aggregateImpactTelemetry({
       dataSource,
+      targetDayOfWeek,
       items: items.map((i) => ({
         id: i.id,
         dataSource: i.dataSource,

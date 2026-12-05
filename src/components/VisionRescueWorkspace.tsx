@@ -48,9 +48,11 @@ export function VisionRescueWorkspace() {
   const [statusMessage, setStatusMessage] = useState<string>(
     "Ready — upload or capture a photo of your end-of-shift tray."
   );
-  const [loadProgress, setLoadProgress] = useState<number | undefined>(
-    undefined
-  );
+  const [loadProgress, setLoadProgress] = useState<number>(0);
+  const [downloadSizeInfo, setDownloadSizeInfo] = useState<{
+    loadedMb?: number;
+    totalMb?: number;
+  } | null>(null);
   const [evaluation, setEvaluation] = useState<EvaluatedVisionResult | null>(
     null
   );
@@ -165,14 +167,24 @@ export function VisionRescueWorkspace() {
     if (!dataUrl) return;
     setPreviewUrl(dataUrl);
     setModelStatus("loading_model");
-    setLoadProgress(undefined);
-    setStatusMessage("Starting browser Vision AI Web Worker...");
+    setLoadProgress(0);
+    setDownloadSizeInfo(null);
+    setStatusMessage(`Connecting to browser cache / Hugging Face Hub...`);
 
     const outcome = await classifyTrayImage(dataUrl, (update) => {
       setModelStatus(update.status);
       setStatusMessage(update.message);
       if (typeof update.progress === "number") {
         setLoadProgress(update.progress);
+      }
+      if (
+        typeof update.loadedMb === "number" &&
+        typeof update.totalMb === "number"
+      ) {
+        setDownloadSizeInfo({
+          loadedMb: update.loadedMb,
+          totalMb: update.totalMb,
+        });
       }
     });
 
@@ -320,11 +332,8 @@ export function VisionRescueWorkspace() {
       classes: "border-stone-200 bg-stone-50 text-stone-600",
     },
     loading_model: {
-      label:
-        loadProgress !== undefined
-          ? `Loading Model (${loadProgress}%)`
-          : "Loading Model",
-      classes: "border-stone-200 bg-stone-100 text-stone-700",
+      label: `Loading Model (${loadProgress}%)`,
+      classes: "border-emerald-200 bg-emerald-50 text-emerald-800",
     },
     inferring: {
       label: "Running Inference",
@@ -441,20 +450,62 @@ export function VisionRescueWorkspace() {
             </span>
           </div>
 
-          {/* Model Status Progress Bar */}
-          <div className="rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-500">
-            <p>{statusMessage}</p>
-            {modelStatus === "loading_model" &&
-              typeof loadProgress === "number" && (
-                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-stone-200">
+          {/* Model Status & First-Load Weight Download Progress Bar */}
+          <div className="rounded-lg border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs text-stone-600">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-medium text-stone-700">{statusMessage}</p>
+              {(modelStatus === "loading_model" ||
+                modelStatus === "inferring") && (
+                <span className="shrink-0 font-mono text-xs font-bold text-emerald-700 tabular-nums">
+                  {modelStatus === "inferring" ? "100%" : `${loadProgress}%`}
+                </span>
+              )}
+            </div>
+
+            {(modelStatus === "loading_model" ||
+              modelStatus === "inferring") && (
+              <div className="mt-2 space-y-1.5">
+                <div
+                  role="progressbar"
+                  aria-valuenow={
+                    modelStatus === "inferring" ? 100 : loadProgress
+                  }
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="CLIP Vision model download progress"
+                  className="h-2.5 w-full overflow-hidden rounded-full bg-stone-200"
+                >
                   <div
-                    className="h-full rounded-full bg-emerald-700 transition-all"
+                    className={`h-full rounded-full bg-emerald-700 transition-all duration-200 ${
+                      modelStatus === "loading_model" && loadProgress === 0
+                        ? "animate-pulse"
+                        : ""
+                    }`}
                     style={{
-                      width: `${Math.min(100, Math.max(0, loadProgress))}%`,
+                      width: `${
+                        modelStatus === "inferring"
+                          ? 100
+                          : Math.min(100, Math.max(4, loadProgress))
+                      }%`,
                     }}
                   />
                 </div>
-              )}
+                <div className="flex items-center justify-between text-[11px] text-stone-500 tabular-nums">
+                  <span>
+                    {modelStatus === "inferring"
+                      ? "Weights cached · classifying tray categories..."
+                      : "First-time CLIP download (~150 MB) — cached locally after load"}
+                  </span>
+                  {downloadSizeInfo?.loadedMb !== undefined &&
+                    downloadSizeInfo?.totalMb !== undefined && (
+                      <span className="font-mono">
+                        {downloadSizeInfo.loadedMb.toFixed(1)} /{" "}
+                        {downloadSizeInfo.totalMb.toFixed(1)} MB
+                      </span>
+                    )}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Hidden File Input (supports mobile rear camera) */}

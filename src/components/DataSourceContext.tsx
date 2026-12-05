@@ -6,11 +6,14 @@ import type { DataSource } from "@/db/schema";
 interface DataSourceContextValue {
   dataSource: DataSource;
   isHydrated: boolean;
+  targetDayOfWeek: number;
   setDataSource: (mode: DataSource) => void;
   toggleDataSource: () => void;
+  setTargetDayOfWeek: (day: number) => void;
 }
 
 const STORAGE_KEY = "shiftrescue_data_source";
+const DAY_STORAGE_KEY = "shiftrescue_target_day";
 
 const DataSourceContext = createContext<DataSourceContextValue | undefined>(
   undefined
@@ -22,6 +25,8 @@ export function DataSourceProvider({
   children: React.ReactNode;
 }) {
   const [dataSource, setDataSourceState] = useState<DataSource>("pilot_test");
+  // Deterministic SSR initial value; hydrated on client mount
+  const [targetDayOfWeek, setTargetDayState] = useState<number>(1);
   const [isHydrated, setIsHydrated] = useState<boolean>(false);
 
   useEffect(() => {
@@ -30,8 +35,16 @@ export function DataSourceProvider({
       if (saved === "pilot_test" || saved === "sample_demo") {
         setDataSourceState(saved);
       }
+
+      const savedDay = window.sessionStorage.getItem(DAY_STORAGE_KEY);
+      const parsedDay = savedDay !== null ? Number(savedDay) : Number.NaN;
+      if (Number.isInteger(parsedDay) && parsedDay >= 0 && parsedDay <= 6) {
+        setTargetDayState(parsedDay);
+      } else {
+        setTargetDayState((new Date().getDay() + 1) % 7);
+      }
     } catch {
-      // Ignore storage errors in restricted browser contexts
+      setTargetDayState((new Date().getDay() + 1) % 7);
     } finally {
       setIsHydrated(true);
     }
@@ -50,9 +63,26 @@ export function DataSourceProvider({
     setDataSource(dataSource === "pilot_test" ? "sample_demo" : "pilot_test");
   };
 
+  const setTargetDayOfWeek = (day: number) => {
+    if (!Number.isInteger(day) || day < 0 || day > 6) return;
+    setTargetDayState(day);
+    try {
+      window.sessionStorage.setItem(DAY_STORAGE_KEY, String(day));
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
   return (
     <DataSourceContext.Provider
-      value={{ dataSource, isHydrated, setDataSource, toggleDataSource }}
+      value={{
+        dataSource,
+        isHydrated,
+        targetDayOfWeek,
+        setDataSource,
+        toggleDataSource,
+        setTargetDayOfWeek,
+      }}
     >
       {children}
     </DataSourceContext.Provider>

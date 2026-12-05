@@ -21,21 +21,35 @@ import { useDataSource } from "./DataSourceContext";
 import { ImpactCharts } from "./ImpactCharts";
 import type { ImpactTelemetryResult } from "@/lib/engine/telemetry";
 
+const SHORT_DAY_NAMES = [
+  "Sun",
+  "Mon",
+  "Tue",
+  "Wed",
+  "Thu",
+  "Fri",
+  "Sat",
+] as const;
+
 const EMPTY_KPI_DEFAULTS: ImpactTelemetryResult["kpis"] = {
   totalFoodDivertedKg: 0,
   claimedFoodDivertedKg: 0,
+  pendingAvailableKg: 0,
   co2PreventedKg: 0,
+  pendingCo2Kg: 0,
   revenueRecoveredUsd: 0,
+  pendingRevenueUsd: 0,
   forecastSavingsPerShiftUsd: 0,
-  totalDollarsSavedAndRecoveredUsd: 0,
   rescueBundlesTotal: 0,
   rescueBundlesClaimed: 0,
+  rescueBundlesAvailable: 0,
   totalShiftsLogged: 0,
   totalMenuItems: 0,
 };
 
 export function ImpactDashboardWorkspace() {
-  const { dataSource, isHydrated, setDataSource } = useDataSource();
+  const { dataSource, isHydrated, targetDayOfWeek, setDataSource } =
+    useDataSource();
   const requestSeqRef = useRef(0);
 
   const [telemetry, setTelemetry] = useState<ImpactTelemetryResult | null>(
@@ -55,14 +69,17 @@ export function ImpactDashboardWorkspace() {
   } | null>(null);
 
   const fetchTelemetry = useCallback(
-    async (targetSource = dataSource) => {
+    async (targetSource = dataSource, day = targetDayOfWeek) => {
       const reqId = ++requestSeqRef.current;
       setLoading(true);
       setApiError(null);
       try {
-        const res = await fetch(`/api/impact?dataSource=${targetSource}`, {
-          cache: "no-store",
-        });
+        const res = await fetch(
+          `/api/impact?dataSource=${targetSource}&targetDayOfWeek=${day}`,
+          {
+            cache: "no-store",
+          }
+        );
         const json = await res.json();
         if (reqId !== requestSeqRef.current) return;
         if (!res.ok || !json.ok) {
@@ -90,13 +107,13 @@ export function ImpactDashboardWorkspace() {
         }
       }
     },
-    [dataSource]
+    [dataSource, targetDayOfWeek]
   );
 
   useEffect(() => {
     if (!isHydrated) return;
-    void fetchTelemetry(dataSource);
-  }, [isHydrated, dataSource, fetchTelemetry]);
+    void fetchTelemetry(dataSource, targetDayOfWeek);
+  }, [isHydrated, dataSource, targetDayOfWeek, fetchTelemetry]);
 
   const handleLoadSampleScenario = async () => {
     setSeeding(true);
@@ -112,13 +129,12 @@ export function ImpactDashboardWorkspace() {
         return;
       }
 
-      // Switch view to sample_demo so judges immediately see the isolated demo telemetry
       setDataSource("sample_demo");
       setFeedbackBanner({
         type: "success",
         text: `Loaded 7-shift sample scenario (${json.inserted.menuItems} items, ${json.inserted.shiftLogs} shifts, ${json.inserted.rescueBundles} rescue bundles) in sample_demo mode. Real pilot_test records were untouched.`,
       });
-      await fetchTelemetry("sample_demo");
+      await fetchTelemetry("sample_demo", targetDayOfWeek);
     } catch (err) {
       setFeedbackBanner({
         type: "error",
@@ -147,7 +163,7 @@ export function ImpactDashboardWorkspace() {
         type: "success",
         text: `Cleared sample_demo rows (${json.deleted.menuItems} items, ${json.deleted.shiftLogs} shifts, ${json.deleted.rescueBundles} bundles). Real pilot_test records remain intact.`,
       });
-      await fetchTelemetry(dataSource);
+      await fetchTelemetry(dataSource, targetDayOfWeek);
     } catch (err) {
       setFeedbackBanner({
         type: "error",
@@ -160,6 +176,7 @@ export function ImpactDashboardWorkspace() {
 
   const kpis = telemetry?.kpis ?? EMPTY_KPI_DEFAULTS;
   const isPilot = dataSource === "pilot_test";
+  const targetDayLabel = SHORT_DAY_NAMES[targetDayOfWeek] ?? "Next";
 
   return (
     <div className="space-y-6">
@@ -177,15 +194,14 @@ export function ImpactDashboardWorkspace() {
             )}
           </div>
           <p className="mt-1 text-xs text-stone-500">
-            Verifiable food weight diverted, CO₂ emissions prevented (2.5 kg
-            CO₂/kg food), and cash recovered — strictly segregated by data
-            source.
+            Verified metrics count only claimed rescue bundles (2.5 kg CO₂/kg
+            food) and keep recovered cash separate from next-shift prep savings.
           </p>
         </div>
 
         <button
           type="button"
-          onClick={() => void fetchTelemetry(dataSource)}
+          onClick={() => void fetchTelemetry(dataSource, targetDayOfWeek)}
           disabled={loading}
           className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3.5 text-xs font-medium text-stone-700 shadow-xs transition hover:bg-stone-50 disabled:opacity-50 cursor-pointer"
         >
@@ -197,11 +213,12 @@ export function ImpactDashboardWorkspace() {
         </button>
       </section>
 
-      {/* Top 4 KPI Cards FIRST (Unmistakable Primary Focus) */}
+      {/* Top 4 KPI Cards FIRST (Strict Honest Telemetry) */}
       <section
         aria-label="Impact Summary KPIs"
         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
       >
+        {/* Card 1: Food Diverted (CLAIMED only) */}
         <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-stone-500">
@@ -212,14 +229,17 @@ export function ImpactDashboardWorkspace() {
             </div>
           </div>
           <p className="mt-3 text-3xl font-bold tracking-tight text-stone-900 tabular-nums">
-            {kpis.totalFoodDivertedKg}{" "}
+            {kpis.claimedFoodDivertedKg}{" "}
             <span className="text-base font-medium text-stone-500">kg</span>
           </p>
           <p className="mt-1 text-xs text-stone-500 tabular-nums">
-            {kpis.claimedFoodDivertedKg} kg claimed for pickup
+            {kpis.pendingAvailableKg > 0
+              ? `Verified claimed · +${kpis.pendingAvailableKg} kg awaiting pickup`
+              : "Verified from claimed bundles"}
           </p>
         </div>
 
+        {/* Card 2: CO2 Prevented (CLAIMED only) */}
         <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-stone-500">
@@ -235,11 +255,14 @@ export function ImpactDashboardWorkspace() {
               kg
             </span>
           </p>
-          <p className="mt-1 text-xs text-stone-500">
-            2.5 kg CO₂e per 1 kg waste prevented
+          <p className="mt-1 text-xs text-stone-500 tabular-nums">
+            {kpis.pendingCo2Kg > 0
+              ? `2.5× claimed food · +${kpis.pendingCo2Kg} kg pending`
+              : "2.5 kg CO₂e per 1 kg claimed food"}
           </p>
         </div>
 
+        {/* Card 3: Dollars Recovered (CLAIMED cash ONLY; Next-Shift Savings separated) */}
         <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-stone-500">
@@ -250,14 +273,17 @@ export function ImpactDashboardWorkspace() {
             </div>
           </div>
           <p className="mt-3 text-3xl font-bold tracking-tight text-stone-900 tabular-nums">
-            ${kpis.totalDollarsSavedAndRecoveredUsd.toFixed(2)}
+            ${kpis.revenueRecoveredUsd.toFixed(2)}
           </p>
           <p className="mt-1 text-xs text-stone-500 tabular-nums">
-            ${kpis.revenueRecoveredUsd.toFixed(2)} bundles + $
-            {kpis.forecastSavingsPerShiftUsd.toFixed(2)}/shift prep
+            Est. Next-Shift Savings ({targetDayLabel}):{" "}
+            <span className="font-semibold text-emerald-700">
+              ${kpis.forecastSavingsPerShiftUsd.toFixed(2)}/shift
+            </span>
           </p>
         </div>
 
+        {/* Card 4: Bundles Claimed */}
         <div className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-stone-500">
@@ -274,7 +300,9 @@ export function ImpactDashboardWorkspace() {
             </span>
           </p>
           <p className="mt-1 text-xs text-stone-500 tabular-nums">
-            Across {kpis.totalShiftsLogged} shifts ({dataSource})
+            {kpis.rescueBundlesAvailable > 0
+              ? `${kpis.rescueBundlesAvailable} available · ${kpis.totalShiftsLogged} shifts logged`
+              : `Across ${kpis.totalShiftsLogged} shifts (${dataSource})`}
           </p>
         </div>
       </section>

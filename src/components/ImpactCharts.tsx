@@ -48,8 +48,8 @@ export function ImpactCharts({
             </span>
             {showSurplusReductionBadge && (
               <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 tabular-nums">
-                -{surplusTrendDelta.reductionPct}% Surplus (Day 1 → Day{" "}
-                {surplusTrendDelta.totalDays})
+                Observed: -{surplusTrendDelta.reductionPct}% Surplus (Day 1 →
+                Day {surplusTrendDelta.totalDays})
               </span>
             )}
           </div>

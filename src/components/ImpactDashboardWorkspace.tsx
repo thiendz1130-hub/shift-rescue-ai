@@ -49,15 +49,19 @@ const EMPTY_KPI_DEFAULTS: ImpactTelemetryResult["kpis"] = {
   totalMenuItems: 0,
 };
 
-export function ImpactDashboardWorkspace() {
+export function ImpactDashboardWorkspace({
+  initialTelemetry,
+}: {
+  initialTelemetry?: ImpactTelemetryResult | null;
+} = {}) {
   const { dataSource, isHydrated, targetDayOfWeek, setDataSource } =
     useDataSource();
   const requestSeqRef = useRef(0);
 
   const [telemetry, setTelemetry] = useState<ImpactTelemetryResult | null>(
-    null
+    () => initialTelemetry ?? null
   );
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !initialTelemetry);
   const [seeding, setSeeding] = useState(false);
   const [resetting, setResetting] = useState(false);
 
@@ -144,7 +148,7 @@ export function ImpactDashboardWorkspace() {
       setDataSource("sample_demo");
       setFeedbackBanner({
         type: "success",
-        text: `Loaded 7-shift sample scenario (${json.inserted.menuItems} items, ${json.inserted.shiftLogs} shifts, ${json.inserted.rescueBundles} rescue bundles) in sample_demo mode. Real pilot_test records were untouched.`,
+        text: `Loaded 14-day sample scenario (${json.inserted.menuItems} items, ${json.inserted.shiftLogs} shifts, ${json.inserted.rescueBundles} rescue bundles) in sample_demo mode. Real pilot_test records were untouched.`,
       });
       await fetchTelemetry("sample_demo", targetDayOfWeek);
     } catch (err) {
@@ -247,8 +251,8 @@ export function ImpactDashboardWorkspace() {
           </p>
           <p className="mt-1 text-xs text-stone-500 tabular-nums">
             {kpis.pendingAvailableKg > 0
-              ? `Verified claimed · +${kpis.pendingAvailableKg} kg available for pickup`
-              : "Verified from claimed bundles"}
+              ? `Claimed (QR / Staff) · +${kpis.pendingAvailableKg} kg available for pickup`
+              : "Claimed (QR / Staff)"}
           </p>
         </div>
 
@@ -331,7 +335,7 @@ export function ImpactDashboardWorkspace() {
             Sample Demo Sandbox
           </span>
           <span className="text-xs text-stone-500">
-            Seed or clear 7-shift demo telemetry in{" "}
+            Seed or clear 14-day demo telemetry in{" "}
             <code className="font-mono text-stone-700">sample_demo</code>{" "}
             (isolated from{" "}
             <code className="font-mono text-stone-700">pilot_test</code>).
@@ -439,7 +443,7 @@ export function ImpactDashboardWorkspace() {
           <p className="mx-auto mt-1.5 max-w-xl text-xs leading-relaxed text-stone-500">
             {isPilot
               ? "Honest telemetry guarantee: real pilot metrics start at zero and never mix with judge sample data. Log your first completed shift or scan an unsold tray to populate field measurements."
-              : 'Click "Load Sample" above to seed the isolated 7-shift micro-vendor dataset for judge review.'}
+              : 'Click "Load Sample" above to seed the isolated 14-day micro-vendor dataset for judge review.'}
           </p>
 
           {isPilot && (
@@ -491,15 +495,15 @@ export function ImpactDashboardWorkspace() {
 
                 {benchmark.forecast.evaluatedShifts > 0 && (
                   <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 tabular-nums">
-                    -{benchmark.forecast.surplusWasteReductionPct}% Surplus
-                    Waste · MAE reduced by{" "}
-                    {benchmark.forecast.maeReductionUnits} units
+                    Walk-Forward: -
+                    {benchmark.forecast.surplusWasteReductionPct}% Waste vs.
+                    Static · MAE -{benchmark.forecast.maeReductionUnits} units
                   </span>
                 )}
               </div>
 
               <div className="mt-4 grid gap-6 lg:grid-cols-2">
-                {/* Left: Adaptive EWMA vs Naive Static Prep */}
+                {/* Left: Adaptive EWMA vs Naive Static & 3-Shift SMA */}
                 <div className="space-y-3">
                   <div className="flex items-center gap-2">
                     <Activity
@@ -507,7 +511,7 @@ export function ImpactDashboardWorkspace() {
                       aria-hidden="true"
                     />
                     <h3 className="text-sm font-semibold text-stone-900">
-                      Adaptive EWMA vs. Naive Static Prep
+                      Adaptive EWMA vs. Static &amp; 3-Shift SMA
                     </h3>
                   </div>
 
@@ -517,7 +521,7 @@ export function ImpactDashboardWorkspace() {
                       MAE and surplus reduction.
                     </p>
                   ) : (
-                    <div className="overflow-hidden rounded-lg border border-stone-200">
+                    <div className="overflow-x-auto rounded-lg border border-stone-200">
                       <table className="w-full text-left text-xs">
                         <thead className="border-b border-stone-200 bg-stone-50 text-stone-500">
                           <tr>
@@ -529,10 +533,13 @@ export function ImpactDashboardWorkspace() {
                               Naive Static
                             </th>
                             <th className="px-3 py-2 text-right font-medium">
+                              3-Shift SMA
+                            </th>
+                            <th className="px-3 py-2 text-right font-medium">
                               Adaptive EWMA
                             </th>
                             <th className="px-3 py-2 text-right font-medium">
-                              Delta
+                              vs. Static
                             </th>
                           </tr>
                         </thead>
@@ -542,10 +549,13 @@ export function ImpactDashboardWorkspace() {
                               Forecast Error (MAE)
                             </td>
                             <td className="px-3 py-2.5 text-right text-stone-600">
-                              {benchmark.forecast.naiveMaeUnits} units
+                              {benchmark.forecast.naiveMaeUnits} u
+                            </td>
+                            <td className="px-3 py-2.5 text-right text-stone-600">
+                              {benchmark.forecast.smaMaeUnits} u
                             </td>
                             <td className="px-3 py-2.5 text-right font-semibold text-stone-900">
-                              {benchmark.forecast.ewmaMaeUnits} units
+                              {benchmark.forecast.ewmaMaeUnits} u
                             </td>
                             <td className="px-3 py-2.5 text-right font-semibold text-emerald-700">
                               -{benchmark.forecast.maeReductionPct}%
@@ -553,13 +563,16 @@ export function ImpactDashboardWorkspace() {
                           </tr>
                           <tr>
                             <td className="px-3 py-2.5 font-medium text-stone-700">
-                              Simulated Surplus Waste
+                              Simulated Surplus
                             </td>
                             <td className="px-3 py-2.5 text-right text-rose-600">
-                              {benchmark.forecast.naiveTotalSurplusUnits} units
+                              {benchmark.forecast.naiveTotalSurplusUnits} u
+                            </td>
+                            <td className="px-3 py-2.5 text-right text-stone-600">
+                              {benchmark.forecast.smaTotalSurplusUnits} u
                             </td>
                             <td className="px-3 py-2.5 text-right font-semibold text-stone-900">
-                              {benchmark.forecast.ewmaTotalSurplusUnits} units
+                              {benchmark.forecast.ewmaTotalSurplusUnits} u
                             </td>
                             <td className="px-3 py-2.5 text-right font-semibold text-emerald-700">
                               -{benchmark.forecast.surplusWasteReductionPct}%

@@ -34,7 +34,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   },
   {
     href: "/scan",
-    matchPaths: ["/scan"],
+    matchPaths: ["/scan", "/vision"],
     label: "Vision Rescue",
     shortLabel: "Vision Scan",
     icon: Camera,
@@ -168,7 +168,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     className="h-1.5 w-1.5 rounded-full bg-amber-500"
                     aria-hidden="true"
                   />
-                  Viewing 7-day / 14-shift sample data
+                  Viewing 14-day / 28-shift sample data
                 </span>
                 <button
                   type="button"

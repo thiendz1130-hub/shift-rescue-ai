@@ -8,13 +8,13 @@ export const DAY_OF_WEEK_WEIGHTS: Record<
   number,
   { multiplier: number; shortTag: string }
 > = {
-  0: { multiplier: 1.06, shortTag: "Sun weekend ×1.06" },
-  1: { multiplier: 0.9, shortTag: "Mon off-peak ×0.90" },
-  2: { multiplier: 0.93, shortTag: "Tue weekday ×0.93" },
-  3: { multiplier: 1.0, shortTag: "Wed mid-week ×1.00" },
-  4: { multiplier: 1.02, shortTag: "Thu pre-weekend ×1.02" },
-  5: { multiplier: 1.12, shortTag: "Fri rush ×1.12" },
-  6: { multiplier: 1.15, shortTag: "Sat peak ×1.15" },
+  0: { multiplier: 1.06, shortTag: "Sun weekend prior ×1.06" },
+  1: { multiplier: 0.9, shortTag: "Mon weekday prior ×0.90" },
+  2: { multiplier: 0.93, shortTag: "Tue weekday prior ×0.93" },
+  3: { multiplier: 1.0, shortTag: "Wed mid-week prior ×1.00" },
+  4: { multiplier: 1.02, shortTag: "Thu mid-week prior ×1.02" },
+  5: { multiplier: 1.12, shortTag: "Fri weekend prior ×1.12" },
+  6: { multiplier: 1.15, shortTag: "Sat weekend prior ×1.15" },
 };
 
 export type ForecastConfidence = "cold_start" | "low" | "medium" | "high";

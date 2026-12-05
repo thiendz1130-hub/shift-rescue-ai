@@ -183,14 +183,14 @@ describe("aggregateImpactTelemetry — strict CLAIMED-only Honest Telemetry & is
           .toFixed(2)
       );
 
-      // Exact reconciliation across all 3 tabs:
-      expect(impact.kpis.claimedFoodDivertedKg).toBe(6.6); // 2.1 + 2.7 + 1.8 claimed
-      expect(impact.kpis.pendingAvailableKg).toBe(1.4); // SR-DEMO04 available
-      expect(impact.kpis.co2PreventedKg).toBe(16.5); // 6.6 * 2.5
-      expect(impact.kpis.revenueRecoveredUsd).toBe(19.2); // $8.40 + $10.80 claimed ($0 donation, $6 available excluded)
-      expect(impact.kpis.rescueBundlesClaimed).toBe(3);
-      expect(impact.kpis.rescueBundlesTotal).toBe(4);
-      expect(impact.kpis.totalShiftsLogged).toBe(14);
+      // Exact reconciliation across all 3 tabs for 14-day / 10-bundle sample_demo:
+      expect(impact.kpis.claimedFoodDivertedKg).toBe(15.6); // 8 claimed bundles
+      expect(impact.kpis.pendingAvailableKg).toBe(2.6); // SR-DEMO09 + SR-DEMO10 available
+      expect(impact.kpis.co2PreventedKg).toBe(39); // 15.6 * 2.5
+      expect(impact.kpis.revenueRecoveredUsd).toBe(49.8); // 6 claimed discount_70 bundles (2 claimed donations $0, 2 available excluded)
+      expect(impact.kpis.rescueBundlesClaimed).toBe(8);
+      expect(impact.kpis.rescueBundlesTotal).toBe(10);
+      expect(impact.kpis.totalShiftsLogged).toBe(28);
       expect(impact.kpis.forecastSavingsPerShiftUsd).toBe(prepForecastSavings);
     }
   });
@@ -289,17 +289,17 @@ describe("buildSampleDemoDataset & Milestone 4 API routes", () => {
     ).toBe(true);
 
     const uniqueDates = new Set(dataset.shifts.map((s) => s.shiftDate));
-    expect(uniqueDates.size).toBe(7);
+    expect(uniqueDates.size).toBe(14);
 
     const day1Surplus = dataset.shifts
-      .filter((s) => s.shiftDate === "2026-11-25")
+      .filter((s) => s.shiftDate === "2026-11-18")
       .reduce((sum, s) => sum + (s.preppedQty - s.soldQty), 0);
-    const day7Surplus = dataset.shifts
+    const day14Surplus = dataset.shifts
       .filter((s) => s.shiftDate === "2026-12-01")
       .reduce((sum, s) => sum + (s.preppedQty - s.soldQty), 0);
 
-    expect(day7Surplus).toBeLessThan(day1Surplus);
-    expect(dataset.rescueBundles).toHaveLength(4);
+    expect(day14Surplus).toBeLessThan(day1Surplus);
+    expect(dataset.rescueBundles).toHaveLength(10);
   });
 
   it("validates /api/impact query params and returns 503 DB_NOT_CONFIGURED when unconfigured", async () => {

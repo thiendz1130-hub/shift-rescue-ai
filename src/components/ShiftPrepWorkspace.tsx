@@ -16,6 +16,7 @@ import { PrepRecommendationCard } from "./PrepRecommendationCard";
 import { calculateShiftLossMetrics } from "@/lib/engine/impact";
 import { VISION_CATEGORIES } from "@/lib/vision/categories";
 import type { ItemForecastSummary } from "@/lib/engine/forecast-summary";
+import type { InitialPrepData } from "@/lib/server-loaders";
 import type { ShiftType } from "@/db/schema";
 
 interface MenuItemDto {
@@ -85,19 +86,31 @@ function getDayOfWeekFromIso(isoDate: string): number {
   return new Date(y, m - 1, d).getDay();
 }
 
-export function ShiftPrepWorkspace() {
+export function ShiftPrepWorkspace({
+  initialData,
+}: {
+  initialData?: InitialPrepData | null;
+} = {}) {
   const { dataSource, isHydrated, targetDayOfWeek, setTargetDayOfWeek } =
     useDataSource();
   const requestSeqRef = useRef(0);
 
-  // Remote Data State
-  const [menuItems, setMenuItems] = useState<MenuItemDto[]>([]);
-  const [shiftLogs, setShiftLogs] = useState<ShiftLogDto[]>([]);
-  const [forecasts, setForecasts] = useState<ItemForecastSummary[]>([]);
-  const [totalSavingsUsd, setTotalSavingsUsd] = useState<number>(0);
+  // Remote Data State (hydrated from SSR sample_demo to avoid 0-flash)
+  const [menuItems, setMenuItems] = useState<MenuItemDto[]>(
+    () => initialData?.menuItems ?? []
+  );
+  const [shiftLogs, setShiftLogs] = useState<ShiftLogDto[]>(
+    () => initialData?.shiftLogs ?? []
+  );
+  const [forecasts, setForecasts] = useState<ItemForecastSummary[]>(
+    () => initialData?.forecasts ?? []
+  );
+  const [totalSavingsUsd, setTotalSavingsUsd] = useState<number>(
+    () => initialData?.totalEstimatedSavingsPerShiftUsd ?? 0
+  );
 
   // Loading & Error States
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(() => !initialData);
   const [apiError, setApiError] = useState<{
     code?: string;
     message: string;
@@ -118,7 +131,9 @@ export function ShiftPrepWorkspace() {
   const [submittingItem, setSubmittingItem] = useState(false);
 
   // Log Shift Form State
-  const [selectedMenuItemId, setSelectedMenuItemId] = useState("");
+  const [selectedMenuItemId, setSelectedMenuItemId] = useState(
+    () => initialData?.menuItems[0]?.id ?? ""
+  );
   const [shiftDate, setShiftDate] = useState<string>("");
   const [shiftType, setShiftType] = useState<ShiftType>("lunch");
   const [preppedQty, setPreppedQty] = useState("40");
@@ -885,9 +900,11 @@ export function ShiftPrepWorkspace() {
         <div className="flex items-center justify-between">
           <h2
             id="history-heading"
-            className="text-base font-semibold text-stone-900"
+            className="text-base font-semibold text-stone-900 tabular-nums"
           >
-            Recent Logged Shifts ({shiftLogs.length})
+            {loading && shiftLogs.length === 0
+              ? "Recent Logged Shifts"
+              : `Recent Logged Shifts (${shiftLogs.length})`}
           </h2>
           <span className="font-mono text-xs text-stone-500">
             source: {dataSource}

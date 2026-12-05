@@ -9,12 +9,16 @@ import type {
 export interface ForecastBenchmarkMetrics {
   evaluatedShifts: number;
   naiveMaeUnits: number;
+  smaMaeUnits: number;
   ewmaMaeUnits: number;
   maeReductionUnits: number;
   maeReductionPct: number;
+  maeReductionVsSmaPct: number;
   naiveTotalSurplusUnits: number;
+  smaTotalSurplusUnits: number;
   ewmaTotalSurplusUnits: number;
   surplusWasteReductionPct: number;
+  surplusReductionVsSmaPct: number;
 }
 
 export interface SurplusTrendDelta {
@@ -47,9 +51,10 @@ function round1(value: number): number {
 
 /**
  * Computes deterministic, leakage-free walk-forward evaluation comparing
- * Adaptive EWMA (+ day-of-week weights) against a Naive Static Prep Baseline
- * (repeating Day 1's initial gut-feel prep quantity across subsequent shifts),
- * alongside Day-1-to-latest surplus reduction and CLIP Vision HITL accuracy.
+ * Adaptive EWMA (+ day-of-week priors) against:
+ *   1. Naive Static Prep Baseline (repeating Day 1's gut-feel prep quantity)
+ *   2. 3-Shift Moving Average (SMA) dynamic baseline (mean of last 3 shifts' sales)
+ * alongside Observed Day-1-to-latest surplus reduction and CLIP Vision HITL accuracy.
  */
 export function evaluateModelBenchmark(params: {
   shiftLogs: readonly TelemetryShiftLogInput[];
@@ -67,8 +72,10 @@ export function evaluateModelBenchmark(params: {
 
   let evaluatedShifts = 0;
   let naiveAbsErrorSum = 0;
+  let smaAbsErrorSum = 0;
   let ewmaAbsErrorSum = 0;
   let naiveTotalSurplusUnits = 0;
+  let smaTotalSurplusUnits = 0;
   let ewmaTotalSurplusUnits = 0;
 
   for (const itemLogs of logsByItem.values()) {
@@ -98,25 +105,42 @@ export function evaluateModelBenchmark(params: {
         continue;
       }
 
+      // 3-Shift Simple Moving Average (SMA) dynamic baseline
+      const smaWindow = priorHistory.slice(-3);
+      const smaPred = Math.round(
+        smaWindow.reduce((sum, entry) => sum + entry.soldQty, 0) /
+          smaWindow.length
+      );
+
       const ewmaPred = forecast.recommendedQty;
       const actualSold = targetShift.soldQty;
 
       evaluatedShifts += 1;
       naiveAbsErrorSum += Math.abs(naiveStaticPrep - actualSold);
+      smaAbsErrorSum += Math.abs(smaPred - actualSold);
       ewmaAbsErrorSum += Math.abs(ewmaPred - actualSold);
+
       naiveTotalSurplusUnits += Math.max(0, naiveStaticPrep - actualSold);
+      smaTotalSurplusUnits += Math.max(0, smaPred - actualSold);
       ewmaTotalSurplusUnits += Math.max(0, ewmaPred - actualSold);
     }
   }
 
   const naiveMaeUnits =
     evaluatedShifts > 0 ? round2(naiveAbsErrorSum / evaluatedShifts) : 0;
+  const smaMaeUnits =
+    evaluatedShifts > 0 ? round2(smaAbsErrorSum / evaluatedShifts) : 0;
   const ewmaMaeUnits =
     evaluatedShifts > 0 ? round2(ewmaAbsErrorSum / evaluatedShifts) : 0;
+
   const maeReductionUnits = round2(Math.max(0, naiveMaeUnits - ewmaMaeUnits));
   const maeReductionPct =
     naiveMaeUnits > 0
       ? round1(((naiveMaeUnits - ewmaMaeUnits) / naiveMaeUnits) * 100)
+      : 0;
+  const maeReductionVsSmaPct =
+    smaMaeUnits > 0
+      ? round1(((smaMaeUnits - ewmaMaeUnits) / smaMaeUnits) * 100)
       : 0;
 
   const surplusWasteReductionPct =
@@ -124,6 +148,14 @@ export function evaluateModelBenchmark(params: {
       ? round1(
           ((naiveTotalSurplusUnits - ewmaTotalSurplusUnits) /
             naiveTotalSurplusUnits) *
+            100
+        )
+      : 0;
+  const surplusReductionVsSmaPct =
+    smaTotalSurplusUnits > 0
+      ? round1(
+          ((smaTotalSurplusUnits - ewmaTotalSurplusUnits) /
+            smaTotalSurplusUnits) *
             100
         )
       : 0;
@@ -138,7 +170,10 @@ export function evaluateModelBenchmark(params: {
       : 0;
 
   const aiBundles = rescueBundles.filter(
-    (b) => !b.usedManualFallback && b.aiConfidenceScore !== null && b.aiConfidenceScore !== undefined
+    (b) =>
+      !b.usedManualFallback &&
+      b.aiConfidenceScore !== null &&
+      b.aiConfidenceScore !== undefined
   );
   const aiEvaluatedCount = aiBundles.length;
   const aiConfirmedCount = aiBundles.filter((b) => !b.wasOverridden).length;
@@ -165,12 +200,16 @@ export function evaluateModelBenchmark(params: {
     forecast: {
       evaluatedShifts,
       naiveMaeUnits,
+      smaMaeUnits,
       ewmaMaeUnits,
       maeReductionUnits,
       maeReductionPct,
+      maeReductionVsSmaPct,
       naiveTotalSurplusUnits,
+      smaTotalSurplusUnits,
       ewmaTotalSurplusUnits,
       surplusWasteReductionPct,
+      surplusReductionVsSmaPct,
     },
     surplusTrendDelta: {
       firstDate: firstPoint?.shiftDate ?? null,

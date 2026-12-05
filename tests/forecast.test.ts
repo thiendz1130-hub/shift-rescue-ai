@@ -70,7 +70,7 @@ describe("calculateNextShiftPrep", () => {
     expect(mon.recommendedQty).toBeLessThan(wed.recommendedQty!);
     expect(wed.recommendedQty).toBeLessThan(fri.recommendedQty!);
     expect(fri.recommendedQty).toBeLessThan(sat.recommendedQty!);
-    expect(fri.rationale).toContain("Fri rush ×1.12");
+    expect(fri.rationale).toContain("Fri weekend prior ×1.12");
   });
 
   it("computes exact EWMA (alpha = 0.4) with same-day-of-week filtering for 3+ shifts", () => {

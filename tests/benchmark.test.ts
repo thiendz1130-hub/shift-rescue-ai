@@ -3,8 +3,8 @@ import { buildSampleDemoDataset } from "@/db/seed";
 import { evaluateModelBenchmark } from "@/lib/engine/benchmark";
 import { aggregateImpactTelemetry } from "@/lib/engine/telemetry";
 
-describe("evaluateModelBenchmark (EWMA vs Naive & CLIP HITL Accuracy)", () => {
-  it("demonstrates lower MAE and surplus waste for Adaptive EWMA over Naive Static Prep on the 7-day sample scenario", () => {
+describe("evaluateModelBenchmark (Adaptive EWMA vs Naive Static & 3-Shift SMA + CLIP HITL)", () => {
+  it("demonstrates lower MAE and surplus waste for Adaptive EWMA over BOTH Naive Static and 3-Shift SMA on the 14-day sample scenario", () => {
     const dataset = buildSampleDemoDataset();
 
     const items = dataset.menuItems.map((m, idx) => ({
@@ -56,25 +56,27 @@ describe("evaluateModelBenchmark (EWMA vs Naive & CLIP HITL Accuracy)", () => {
 
     const { forecast, surplusTrendDelta, vision } = impact.benchmark;
 
-    expect(forecast.evaluatedShifts).toBe(12); // 2 items * 6 out-of-sample steps
-    expect(forecast.ewmaMaeUnits).toBeLessThan(forecast.naiveMaeUnits);
+    expect(forecast.evaluatedShifts).toBe(26); // 2 items * 13 out-of-sample steps
+    // Adaptive EWMA beats BOTH Naive Static and dynamic 3-Shift SMA on MAE
+    expect(forecast.ewmaMaeUnits).toBeLessThan(forecast.smaMaeUnits);
+    expect(forecast.smaMaeUnits).toBeLessThan(forecast.naiveMaeUnits);
     expect(forecast.ewmaTotalSurplusUnits).toBeLessThan(
       forecast.naiveTotalSurplusUnits
     );
-    expect(forecast.surplusWasteReductionPct).toBeGreaterThan(70);
+    expect(forecast.surplusWasteReductionPct).toBeGreaterThan(75);
 
-    // Day 1 surplus = 19 + 17 = 36; Day 7 surplus = 2 + 2 = 4 => -89%
+    // Day 1 surplus = 19 + 17 = 36; Day 14 surplus = 2 + 2 = 4 => -89% Observed
     expect(surplusTrendDelta.firstDaySurplus).toBe(36);
     expect(surplusTrendDelta.latestDaySurplus).toBe(4);
     expect(surplusTrendDelta.reductionPct).toBe(89);
-    expect(surplusTrendDelta.totalDays).toBe(7);
+    expect(surplusTrendDelta.totalDays).toBe(14);
 
-    // 3 confirmed / 4 AI scans = 75% HITL accuracy
-    expect(vision.aiEvaluatedCount).toBe(4);
-    expect(vision.aiConfirmedCount).toBe(3);
-    expect(vision.aiOverriddenCount).toBe(1);
-    expect(vision.hitlAccuracyPct).toBe(75);
-    expect(vision.avgConfidencePct).toBeGreaterThan(70);
+    // 8 confirmed / 10 AI scans = 80% HITL accuracy
+    expect(vision.aiEvaluatedCount).toBe(10);
+    expect(vision.aiConfirmedCount).toBe(8);
+    expect(vision.aiOverriddenCount).toBe(2);
+    expect(vision.hitlAccuracyPct).toBe(80);
+    expect(vision.avgConfidencePct).toBeGreaterThan(75);
   });
 
   it("handles empty history without NaN or division by zero", () => {
@@ -86,6 +88,7 @@ describe("evaluateModelBenchmark (EWMA vs Naive & CLIP HITL Accuracy)", () => {
 
     expect(empty.forecast.evaluatedShifts).toBe(0);
     expect(empty.forecast.naiveMaeUnits).toBe(0);
+    expect(empty.forecast.smaMaeUnits).toBe(0);
     expect(empty.forecast.ewmaMaeUnits).toBe(0);
     expect(empty.surplusTrendDelta.reductionPct).toBe(0);
     expect(empty.vision.hitlAccuracyPct).toBeNull();

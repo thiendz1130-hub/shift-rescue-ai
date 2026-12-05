@@ -12,6 +12,7 @@ import { serializeRescueBundle } from "@/lib/rescue-bundle-serializer";
 
 const uuidSchema = z.string().uuid();
 const bundleCodeSchema = z.string().trim().min(3).max(16);
+const idOrCodeSchema = z.union([uuidSchema, bundleCodeSchema]);
 
 function getLookupFilter(idOrCode: string) {
   if (uuidSchema.safeParse(idOrCode).success) {
@@ -26,7 +27,7 @@ export async function GET(
 ) {
   try {
     const { id } = await context.params;
-    bundleCodeSchema.parse(id);
+    idOrCodeSchema.parse(id);
 
     if (!isDatabaseConfigured()) {
       return jsonDbNotConfigured();
@@ -65,7 +66,7 @@ export async function PATCH(
 ) {
   try {
     const { id } = await context.params;
-    bundleCodeSchema.parse(id);
+    idOrCodeSchema.parse(id);
 
     const body = await request.json();
     claimRescueBundleSchema.parse(body);

@@ -137,5 +137,22 @@ describe("Rescue bundle CO2, discount math, and API route validation", () => {
       { params: Promise.resolve({ id: "SR-ABC123" }) }
     );
     expect(patchRes.status).toBe(503);
+
+    // Regression check: 36-char UUID must pass param validation (reaching 503 DB check, not 400)
+    const patchUuidRes = await patchBundle(
+      new NextRequest(
+        "http://localhost:3000/api/rescue-bundles/730a7c5c-688a-4b2d-a2e3-33e1a6b7713e",
+        {
+          method: "PATCH",
+          body: JSON.stringify({ action: "claim" }),
+        }
+      ),
+      {
+        params: Promise.resolve({
+          id: "730a7c5c-688a-4b2d-a2e3-33e1a6b7713e",
+        }),
+      }
+    );
+    expect(patchUuidRes.status).toBe(503);
   });
 });
